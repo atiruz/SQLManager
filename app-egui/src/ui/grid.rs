@@ -7,11 +7,13 @@ use crate::core::{
     excel,
     result::Kind,
     view::{self, Agg, Line, Options, View},
+    xml,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use eframe::egui;
 use egui_extras::{Column, TableBuilder};
 use std::collections::HashSet;
+use std::path::PathBuf;
 
 /// Ajustes de la rejilla para el resultado que se está viendo.
 #[derive(Default)]
@@ -150,6 +152,7 @@ enum Mode {
     #[default]
     Text,
     Json,
+    Xml,
     Hex,
     Image,
 }
@@ -159,6 +162,8 @@ pub(super) struct Viewer {
     text: String,
     bytes: Vec<u8>,
     json: Option<String>,
+    xml: Option<String>,
+    check: Option<xml::XmlCheck>,
     mode: Mode,
     image: Option<Result<egui::TextureHandle, String>>,
 }
@@ -222,14 +227,18 @@ impl Viewer {
             .ok()
             .filter(|v| v.is_object() || v.is_array())
             .and_then(|v| serde_json::to_string_pretty(&v).ok());
+        // Mal formado se muestra igual, para poder ver dónde falla.
+        let xml = xml::looks_like(&text).then(|| xml::pretty(&text).unwrap_or_else(|| text.clone()));
         let mode = if image::guess_format(&bytes).is_ok() {
             Mode::Image
         } else if json.is_some() {
             Mode::Json
+        } else if xml.is_some() {
+            Mode::Xml
         } else {
             Mode::Text
         };
-        Self { column, text, bytes, json, mode, image: None }
+        Self { column, text, bytes, json, xml, check: None, mode, image: None }
     }
 
     fn hex(&self) -> String {
@@ -258,6 +267,37 @@ impl Viewer {
         Ok(ctx.load_texture("cell", color, Default::default()))
     }
 
+    /// Botones y resultado de validar el XML.
+    fn validation(&mut self, ui: &mut egui::Ui) {
+        // El último XSD elegido se recuerda mientras la aplicación esté abierta.
+        let key = egui::Id::new("xsd-path");
+        let mut schema: Option<PathBuf> = ui.data(|d| d.get_temp(key));
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Comprobar formato").clicked() {
+                self.check = Some(xml::check(&self.text, None));
+            }
+            if ui.button("Validar con XSD…").clicked() {
+                if let Some(file) = rfd::FileDialog::new().add_filter("Esquema XSD", &["xsd", "xml"]).pick_file() {
+                    self.check = Some(xml::check(&self.text, Some(&file)));
+                    ui.data_mut(|d| d.insert_temp(key, file.clone()));
+                    schema = Some(file);
+                }
+            }
+            if let Some(file) = &schema {
+                let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                if ui.button(format!("Validar con «{name}»")).on_hover_text(file.display().to_string()).clicked() {
+                    self.check = Some(xml::check(&self.text, Some(file)));
+                }
+            }
+        });
+        if let Some(check) = &self.check {
+            let color = if check.valid { egui::Color32::from_rgb(56, 161, 105) } else { ui.visuals().error_fg_color };
+            egui::ScrollArea::vertical().id_salt("xml-check").max_height(110.0).show(ui, |ui| {
+                ui.add(egui::Label::new(egui::RichText::new(&check.message).color(color)).wrap());
+            });
+        }
+    }
+
     /// Devuelve falso cuando se cierra.
     pub(super) fn show(&mut self, ctx: &egui::Context, message: &mut Option<String>) -> bool {
         let mut open = true;
@@ -269,6 +309,7 @@ impl Viewer {
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.mode, Mode::Text, "Texto");
                     ui.add_enabled_ui(self.json.is_some(), |ui| ui.selectable_value(&mut self.mode, Mode::Json, "JSON"));
+                    ui.add_enabled_ui(self.xml.is_some(), |ui| ui.selectable_value(&mut self.mode, Mode::Xml, "XML"));
                     ui.selectable_value(&mut self.mode, Mode::Hex, "Hexadecimal");
                     ui.selectable_value(&mut self.mode, Mode::Image, "Imagen");
                     ui.separator();
@@ -289,6 +330,9 @@ impl Viewer {
                     }
                 });
                 ui.weak(format!("{} bytes", self.bytes.len()));
+                if self.mode == Mode::Xml {
+                    self.validation(ui);
+                }
                 ui.separator();
                 egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| match self.mode {
                     Mode::Image => {
@@ -309,6 +353,21 @@ impl Viewer {
                         ui.monospace(self.hex());
                         if self.bytes.len() > 65_536 {
                             ui.weak("Se muestran los primeros 64 KB.");
+                        }
+                    }
+                    Mode::Xml => {
+                        let full = self.xml.as_deref().unwrap_or_default();
+                        let shown: String = full.chars().take(100_000).collect();
+                        let dark = ui.visuals().dark_mode;
+                        let mut job = egui::text::LayoutJob::default();
+                        job.wrap.max_width = ui.available_width();
+                        for (paint, part) in xml::paint(&shown) {
+                            let color = super::code::paint_color(paint, dark);
+                            job.append(part, 0.0, egui::TextFormat::simple(egui::FontId::monospace(13.0), color));
+                        }
+                        ui.add(egui::Label::new(job));
+                        if shown.len() < full.len() {
+                            ui.weak("Texto recortado; guárdelo en un archivo para verlo entero.");
                         }
                     }
                     mode => {
@@ -501,6 +560,24 @@ fn toolbar(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State, 
     changed
 }
 
+/// Flechas e Intro, si nadie está escribiendo: (filas, columnas, intro).
+pub(super) fn keys(ui: &egui::Ui) -> (isize, isize, bool) {
+    if ui.ctx().wants_keyboard_input() {
+        return (0, 0, false);
+    }
+    ui.input_mut(|i| {
+        let mut key = |k| isize::from(i.consume_key(egui::Modifiers::NONE, k));
+        let rows = key(egui::Key::ArrowDown) - key(egui::Key::ArrowUp);
+        let columns = key(egui::Key::ArrowRight) - key(egui::Key::ArrowLeft);
+        (rows, columns, key(egui::Key::Enter) != 0)
+    })
+}
+
+/// La posición a `step` de `at`, sin salirse.
+pub(super) fn stepped(at: usize, step: isize, len: usize) -> usize {
+    at.saturating_add_signed(step).min(len.saturating_sub(1))
+}
+
 fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) -> bool {
     let mut changed = false;
     let Some(view) = &state.view else { return false };
@@ -517,11 +594,41 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
     let can_edit = state.can_edit;
     let new_row = usize::from(!grouped && state.edit.draft.as_ref().is_some_and(|d| d.row.is_none()));
     let edit = &mut state.edit;
+    // Con las flechas se cambia de celda; las filas de grupo se saltan.
+    let (mut moved, mut scroll_to) = (false, None);
+    if edit.cell.is_none() && state.viewer.is_none() {
+        if let Some((row, column)) = state.selected {
+            let (down, right, enter) = keys(ui);
+            if down != 0 || right != 0 {
+                let lines: Vec<(usize, usize)> = view
+                    .lines
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(at, line)| match line {
+                        Line::Row(i) => Some((at, *i)),
+                        Line::Group { .. } => None,
+                    })
+                    .collect();
+                let found = lines.iter().position(|l| l.1 == row);
+                let across = columns.iter().position(|&c| c == column);
+                if let (Some(found), Some(across)) = (found, across) {
+                    let (line, row) = lines[stepped(found, down, lines.len())];
+                    state.selected = Some((row, columns[stepped(across, right, columns.len())]));
+                    (moved, scroll_to) = (true, Some(line));
+                }
+            } else if enter && can_edit && edit.editable(r, Some(row), column) {
+                clicks.begin = Some((Some(row), column));
+            }
+        }
+    }
     let selected = state.selected;
     let widths = state.widths.as_ref().map(|w| &w.1);
     let width = |c: usize| widths.map_or(150.0, |w| w[c]);
     egui::ScrollArea::horizontal().show(ui, |ui| {
         let mut builder = TableBuilder::new(ui).striped(true).auto_shrink(false).sense(egui::Sense::click());
+        if let Some(line) = scroll_to {
+            builder = builder.scroll_to_row(line, None);
+        }
         if grouped {
             builder = builder.column(Column::initial(260.0).at_least(80.0).resizable(true).clip(true));
         }
@@ -543,6 +650,10 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
                 }
                 for &c in &columns {
                     header.col(|ui| {
+                        // El encabezado siempre se dibuja: sirve para seguir a la celda.
+                        if moved && selected.is_some_and(|s| s.1 == c) {
+                            ui.scroll_to_rect(ui.max_rect(), None);
+                        }
                         let arrow = match o.sort {
                             Some((s, up)) if s == c => if up { " ⬆" } else { " ⬇" },
                             _ => "",

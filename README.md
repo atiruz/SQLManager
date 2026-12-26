@@ -2,7 +2,7 @@
 
 Gestor de PostgreSQL de escritorio escrito en Rust.
 
-## Descargar la versión 1.0
+## Descargar la versión 1.0 (rev. 261226)
 
 | Sistema | Descarga directa | Instalación |
 |---|---|---|
@@ -86,8 +86,11 @@ El proyecto es un workspace de Cargo: la lógica está en `app-core` y hay tres 
   comentarios y objetos de la base, también dentro del cuerpo de las funciones.
 - En los resultados, los números van a la derecha, los booleanos como casilla (marcada, vacía o raya si es NULL)
   y cada columna se ajusta a su contenido. Doble clic edita la celda; la fila se guarda con «Confirmar»
-  (⌘/Ctrl+S) o se descarta con «Cancelar». Se puede añadir, eliminar y recargar filas. Requiere que el
+  (⌘/Ctrl+S) o se descarta con «Cancelar». Con una celda marcada, las flechas pasan a las vecinas e Intro (o doble clic) la edita; «NULL» vacía solo esa celda. Se puede añadir, eliminar y recargar filas. Requiere que el
   resultado salga de una sola tabla e incluya su clave primaria.
+- «Ver celda» reconoce JSON y XML; el XML se muestra con sangría y colores, y «Texto» lo deja tal como está guardado.
+  En la pestaña XML se puede comprobar que esté bien formado y validarlo contra un esquema XSD que se elija; los errores
+  indican línea y columna. Los `include`/`import` del esquema se leen solo de su carpeta, nunca de internet.
 - En el árbol, un clic marca el objeto y el doble clic lo abre.
 - Cada objeto del árbol lleva su icono (las funciones distinguen valor, conjunto `SETOF`/`TABLE` y procedimiento).
   Los nombres se recortan al ancho del panel y el completo aparece al pasar el cursor.

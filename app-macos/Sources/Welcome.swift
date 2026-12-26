@@ -23,7 +23,7 @@ struct WelcomeView: View {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
                     Text("SQLManager").font(.system(size: 30, weight: .semibold))
                     Text("Consultas, datos y análisis para PostgreSQL")
-                    Text("Servidores PostgreSQL 10 o posteriores").foregroundStyle(.secondary).font(.callout)
+                    Text("Versión 1.0 · rev. \(revision()) · servidores PostgreSQL 10 o posteriores").foregroundStyle(.secondary).font(.callout)
                 }
                 .frame(maxWidth: .infinity)
                 HStack {

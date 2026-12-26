@@ -22,6 +22,7 @@ use crate::view::{self, Agg, Line};
 use crate::templates::{Case, Template, Templates};
 use crate::sql;
 use crate::transfer;
+use crate::xml;
 use crate::store::{self, HistoryEntry, Profile, SavedTab, Store};
 use anyhow::Context as _;
 use std::collections::{BTreeMap, HashMap};
@@ -117,6 +118,12 @@ pub struct Span {
     pub start: u32,
     pub length: u32,
     pub color: SqlColor,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct XmlView {
+    pub text: String,
+    pub spans: Vec<Span>,
 }
 
 /// Una pestaña de la ficha de un objeto, como tabla.
@@ -1135,9 +1142,36 @@ impl Engine {
 /// Colores del SQL, con posiciones UTF-16.
 #[uniffi::export]
 pub fn highlight_sql(text: String) -> Vec<Span> {
+    spans(highlight::paint(&text))
+}
+
+/// El XML sangrado y sus colores; `None` si el valor no parece XML. Si está mal
+/// formado se deja como está.
+#[uniffi::export]
+pub fn xml_view(text: String) -> Option<XmlView> {
+    if !xml::looks_like(&text) {
+        return None;
+    }
+    let text = xml::pretty(&text).unwrap_or(text);
+    let spans = spans(xml::paint(&text));
+    Some(XmlView { text, spans })
+}
+
+#[uniffi::export]
+pub fn revision() -> String {
+    crate::REVISION.into()
+}
+
+/// Valida el XML; `xsd` es la ruta del esquema.
+#[uniffi::export]
+pub fn check_xml(text: String, xsd: Option<String>) -> xml::XmlCheck {
+    xml::check(&text, xsd.as_deref().map(std::path::Path::new))
+}
+
+fn spans(parts: Vec<(Paint, &str)>) -> Vec<Span> {
     let mut start = 0;
     let mut spans = Vec::new();
-    for (paint, part) in highlight::paint(&text) {
+    for (paint, part) in parts {
         let length = part.encode_utf16().count() as u32;
         let color = match paint {
             Paint::Plain => SqlColor::Plain,

@@ -34,11 +34,9 @@ impl Popup {
     }
 }
 
-/// Cómo se colorea cada trozo de SQL.
-/// SQL coloreado. Con `underline` los objetos de la base van subrayados, como
-/// enlaces que se pueden abrir.
-pub(super) fn highlight(text: &str, symbols: &Index, dark: bool, wrap: f32, underline: bool) -> LayoutJob {
-    let color = |paint| match (paint, dark) {
+/// Cómo se colorea cada trozo de SQL o de XML.
+pub(super) fn paint_color(paint: Paint, dark: bool) -> Color32 {
+    match (paint, dark) {
         (Paint::Keyword, true) => Color32::from_rgb(110, 170, 255),
         (Paint::Keyword, false) => Color32::from_rgb(0, 70, 190),
         (Paint::Type, true) => Color32::from_rgb(120, 200, 235),
@@ -54,7 +52,13 @@ pub(super) fn highlight(text: &str, symbols: &Index, dark: bool, wrap: f32, unde
         (Paint::Number, false) => Color32::from_rgb(0, 110, 50),
         (Paint::Plain, true) => Color32::from_gray(220),
         (Paint::Plain, false) => Color32::from_gray(20),
-    };
+    }
+}
+
+/// SQL coloreado. Con `underline` los objetos de la base van subrayados, como
+/// enlaces que se pueden abrir.
+pub(super) fn highlight(text: &str, symbols: &Index, dark: bool, wrap: f32, underline: bool) -> LayoutJob {
+    let color = |paint| paint_color(paint, dark);
     // Los objetos de la base van en otro color.
     let link = if dark { Color32::from_rgb(90, 210, 200) } else { Color32::from_rgb(0, 115, 110) };
     let references = symbols.references(text);

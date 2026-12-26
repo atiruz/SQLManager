@@ -88,7 +88,7 @@ func showAbout() {
     let centered = NSMutableParagraphStyle()
     centered.alignment = .center
     let credits = NSAttributedString(
-        string: "Administrador de bases de datos PostgreSQL.\n\nAplicación hecha por Victor Rommel Zurita.",
+        string: "Administrador de bases de datos PostgreSQL.\nRevisión \(revision())\n\nAplicación hecha por Victor Rommel Zurita.",
         attributes: [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.labelColor,

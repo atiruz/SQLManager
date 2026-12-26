@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 struct ViewedCell: Identifiable {
     let id = UUID()
@@ -7,12 +8,82 @@ struct ViewedCell: Identifiable {
     let value: String?
 }
 
-/// El valor completo de una celda: texto, hexadecimal o imagen.
+/// El último XSD elegido, para no buscarlo en cada celda.
+@MainActor private var lastSchema: URL?
+
+/// El valor completo de una celda: texto, XML, hexadecimal o imagen.
 struct CellSheet: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let value: String?
     @State private var page = "Texto"
+    /// El valor sangrado y en colores, si es XML.
+    @State private var xml: AttributedString?
+    @State private var check: XmlCheck?
+    @State private var schema = lastSchema
+
+    /// El texto del valor; un `bytea` se mira por sus bytes.
+    private static func decoded(_ value: String?, bytes: Data) -> String? {
+        guard let value else { return nil }
+        return value.hasPrefix("\\x") ? String(data: bytes, encoding: .utf8) : value
+    }
+
+    private func validate(_ xsd: URL?) {
+        guard let text = Self.decoded(value, bytes: bytes) else { return }
+        check = checkXml(text: text, xsd: xsd?.path)
+    }
+
+    private func chooseSchema() {
+        let panel = NSOpenPanel()
+        panel.message = "Esquema XSD con el que validar"
+        panel.allowedContentTypes = UTType(filenameExtension: "xsd").map { [$0, .xml] } ?? []
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        schema = url
+        lastSchema = url
+        validate(url)
+    }
+
+    @ViewBuilder private var validation: some View {
+        HStack {
+            Button("Comprobar formato") { validate(nil) }
+            Button("Validar con XSD…") { chooseSchema() }
+            if let schema {
+                Button("Validar con «\(schema.lastPathComponent)»") { validate(schema) }
+                    .help(schema.path)
+            }
+        }
+        if let check {
+            ScrollView {
+                Text(check.message)
+                    .foregroundStyle(check.valid ? Color.green : Color.red)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: check.valid ? 20 : 110)
+        }
+    }
+
+    private static func colored(_ value: String?, bytes: Data) -> AttributedString? {
+        guard let text = decoded(value, bytes: bytes),
+              let view = xmlView(text: text) else { return nil }
+        let all = view.text as NSString
+        let limit = min(all.length, 20000)
+        var out = AttributedString()
+        var done = 0
+        func add(_ end: Int, _ color: NSColor) {
+            guard end > done else { return }
+            var piece = AttributedString(all.substring(with: NSRange(location: done, length: end - done)))
+            piece.foregroundColor = Color(nsColor: color)
+            out.append(piece)
+            done = end
+        }
+        for span in view.spans where Int(span.start) < limit {
+            add(Int(span.start), .textColor)
+            add(min(Int(span.start + span.length), limit), span.color.nsColor)
+        }
+        add(limit, .textColor)
+        return out
+    }
 
     /// Los bytes del valor: `\x…` de bytea, base64 (suelto o `data:`) o el texto.
     private var bytes: Data {
@@ -23,6 +94,8 @@ struct CellSheet: View {
                 UInt8(String(decoding: hex[$0...$0 + 1], as: UTF8.self), radix: 16)
             })
         }
+        // Un XML largo podría pasar por base64.
+        if value.drop(while: \.isWhitespace).hasPrefix("<") { return Data(value.utf8) }
         var text = value
         if text.hasPrefix("data:"), let comma = text.firstIndex(of: ",") {
             text = String(text[text.index(after: comma)...])
@@ -48,21 +121,29 @@ struct CellSheet: View {
         VStack(alignment: .leading) {
             Text(title).font(.headline)
             Picker("", selection: $page) {
-                ForEach(["Texto", "Hexadecimal"] + (image == nil ? [] : ["Imagen"]), id: \.self) { Text($0).tag($0) }
+                ForEach(["Texto"] + (xml == nil ? [] : ["XML"]) + ["Hexadecimal"] + (image == nil ? [] : ["Imagen"]), id: \.self) { Text($0).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if page == "XML" { validation }
+            GeometryReader { area in
             ScrollView([.vertical, .horizontal]) {
+                Group {
                 if page == "Imagen", let image {
                     Image(nsImage: image)
+                } else if page == "XML", let xml {
+                    Text(xml)
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
                 } else {
                     Text(page == "Texto" ? String((value ?? "NULL").prefix(20000)) : hex)
                         .font(.system(.body, design: .monospaced))
                         .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                }
+                .frame(minWidth: area.size.width, minHeight: area.size.height, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             HStack {
                 Button("Copiar") {
                     NSPasteboard.general.clearContents()
@@ -74,6 +155,9 @@ struct CellSheet: View {
         }
         .padding()
         .frame(width: 720, height: 480)
-        .onAppear { if image != nil { page = "Imagen" } }
+        .onAppear {
+            xml = Self.colored(value, bytes: bytes)
+            if image != nil { page = "Imagen" } else if xml != nil { page = "XML" }
+        }
     }
 }

@@ -28,6 +28,7 @@ final class GridModel: ObservableObject, Identifiable {
     @Published var summary = ""
     /// Celda abierta en el visor.
     @Published var viewing: ViewedCell?
+    weak var table: NSTableView?
 
     init(conn: Int64, grid: ResultGrid) {
         self.conn = conn
@@ -110,6 +111,20 @@ final class GridModel: ObservableObject, Identifiable {
         editingRow = row
         changes[column] = .some(value)
         revision += 1
+    }
+
+    /// ¿Se puede escribir en la celda marcada?
+    var canSetNull: Bool {
+        guard let row = selected, let column, column < grid.editable.count, grid.editable[column] else { return false }
+        return editingRow == nil || editingRow == row
+    }
+
+    /// Deja en NULL la celda marcada, y ninguna otra.
+    func setNull() {
+        // Antes se guarda lo que se estuviera escribiendo.
+        table?.window?.makeFirstResponder(table)
+        guard canSetNull, let row = selected, let column else { return }
+        set(row, column, nil)
     }
 
     func add() {
@@ -196,6 +211,9 @@ struct ResultView: View {
                         .disabled(data.selected == nil || data.isEditing)
                     Button { data.reload(model.engine) } label: { Label("Recargar fila", systemImage: "arrow.clockwise") }
                         .disabled(data.selected == nil || data.isEditing)
+                    Button("NULL") { data.setNull() }
+                        .disabled(!data.canSetNull)
+                        .help("Deja en NULL la celda marcada")
                     if data.isEditing {
                         Button { data.confirm(model.engine) } label: { Label("Confirmar fila", systemImage: "checkmark") }
                             .keyboardShortcut("s")
@@ -283,6 +301,40 @@ final class GroupingHeader: NSTableHeaderView {
     }
 }
 
+/// Tabla que se recorre con las flechas; un clic solo marca y el doble clic
+/// (o Intro) entra a escribir.
+final class GridTable: NSTableView {
+    var onMove: (_ rows: Int, _ columns: Int) -> Void = { _, _ in }
+    var onEdit: () -> Void = {}
+    var onContext: (_ row: Int, _ column: Int) -> Void = { _, _ in }
+
+    /// El clic derecho marca la celda sobre la que actuará el menú.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let point = convert(event.locationInWindow, from: nil)
+        onContext(row(at: point), column(at: point))
+        return super.menu(for: event)
+    }
+
+    override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool {
+        if responder is NSTextField, event?.type == .leftMouseDown, event?.clickCount == 1 { return false }
+        return super.validateProposedFirstResponder(responder, for: event)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else {
+            return super.keyDown(with: event)
+        }
+        switch event.specialKey {
+        case .upArrow: onMove(-1, 0)
+        case .downArrow: onMove(1, 0)
+        case .leftArrow: onMove(0, -1)
+        case .rightArrow: onMove(0, 1)
+        case .carriageReturn, .enter: onEdit()
+        default: super.keyDown(with: event)
+        }
+    }
+}
+
 /// Rejilla nativa con columnas dinámicas, editable en la misma celda.
 struct ResultTable: NSViewRepresentable {
     let data: GridModel
@@ -292,7 +344,12 @@ struct ResultTable: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let coordinator = context.coordinator
-        let table = NSTableView()
+        let table = GridTable()
+        table.onMove = { [weak coordinator] rows, columns in coordinator?.move(rows: rows, columns: columns) }
+        table.onEdit = { [weak coordinator] in coordinator?.editMarked() }
+        table.onContext = { [weak coordinator] row, column in coordinator?.point(line: row, column: column) }
+        table.doubleAction = #selector(Coordinator.doubleClicked(_:))
+        data.table = table
         table.usesAlternatingRowBackgroundColors = true
         table.columnAutoresizingStyle = .noColumnAutoresizing
         table.allowsColumnReordering = false
@@ -354,7 +411,11 @@ struct ResultTable: NSViewRepresentable {
         let coordinator = context.coordinator
         if coordinator.revision == revision { return }
         coordinator.revision = revision
-        coordinator.table?.reloadData()
+        guard let table = coordinator.table else { return }
+        // Al redibujar desaparece la celda que tuviera el teclado: se le devuelve a la tabla.
+        let focused = (table.window?.firstResponder as? NSView)?.isDescendant(of: table) ?? false
+        table.reloadData()
+        if focused { table.window?.makeFirstResponder(table) }
     }
 
     @MainActor
@@ -382,6 +443,18 @@ struct ResultTable: NSViewRepresentable {
             mark(line: line, column: table.clickedColumn)
         }
 
+        func point(line: Int, column: Int) {
+            guard line >= 0, data.dataRow(line) != nil else { return }
+            mark(line: line, column: column)
+        }
+
+        /// Doble clic en una celda editable: se escribe en ella.
+        @objc func doubleClicked(_ table: NSTableView) {
+            guard table.clickedRow >= 0, data.dataRow(table.clickedRow) != nil, table.clickedColumn >= 0 else { return }
+            mark(line: table.clickedRow, column: table.clickedColumn)
+            editMarked()
+        }
+
         private func mark(line: Int, column: Int) {
             guard let table, column >= 0 else { return }
             table.selectRowIndexes([line], byExtendingSelection: false)
@@ -391,11 +464,58 @@ struct ResultTable: NSViewRepresentable {
             table.enumerateAvailableRowViews { view, row in
                 for i in 0..<view.numberOfColumns {
                     guard let cell = view.view(atColumn: i) as? NSView else { continue }
-                    cell.wantsLayer = true
-                    cell.layer?.borderWidth = row == line && i == column ? 1.5 : 0
-                    cell.layer?.borderColor = NSColor.controlAccentColor.cgColor
+                    outline(cell, row == line && i == column)
                 }
             }
+        }
+
+        private func outline(_ cell: NSView, _ marked: Bool) {
+            cell.wantsLayer = true
+            cell.layer?.borderWidth = marked ? 1.5 : 0
+            cell.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        }
+
+        private var markedColumn: Int? {
+            guard let table, let column = data.column else { return nil }
+            let found = table.column(withIdentifier: .init("\(column)"))
+            return found < 0 ? nil : found
+        }
+
+        /// Las filas de grupo se saltan.
+        func move(rows: Int, columns: Int) {
+            guard let table, data.lineCount > 0, table.numberOfColumns > 0 else { return }
+            var line = table.selectedRow
+            var next = line < 0 ? 0 : line + rows
+            let step = rows < 0 ? -1 : 1
+            while next >= 0 && next < data.lineCount && data.dataRow(next) == nil { next += step }
+            if next >= 0 && next < data.lineCount { line = next }
+            guard line >= 0 else { return }
+            let column = min(max((markedColumn ?? 0) + columns, 0), table.numberOfColumns - 1)
+            mark(line: line, column: column)
+            table.scrollRowToVisible(line)
+            table.scrollColumnToVisible(column)
+        }
+
+        func editMarked() {
+            guard let table, table.selectedRow >= 0, let column = markedColumn,
+                  let cell = table.view(atColumn: column, row: table.selectedRow, makeIfNecessary: false) else { return }
+            if let field = cell as? NSTextField {
+                if field.isEditable { table.window?.makeFirstResponder(field) }
+            } else if let box = cell.subviews.first as? NSButton, box.isEnabled {
+                box.performClick(nil)
+            }
+        }
+
+        /// Intro guarda y Esc descarta; en ambos casos vuelven a mandar las flechas.
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+            guard let table, let field = control as? NSTextField else { return false }
+            if command == #selector(NSResponder.cancelOperation(_:)) {
+                field.abortEditing()
+            } else if command != #selector(NSResponder.insertNewline(_:)) {
+                return false
+            }
+            table.window?.makeFirstResponder(table)
+            return true
         }
 
         func controlTextDidBeginEditing(_ notification: Notification) {
@@ -412,6 +532,16 @@ struct ResultTable: NSViewRepresentable {
         }
 
         func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row line: Int) -> NSView? {
+            let view = content(column, line: line)
+            // La marca sigue a la celda aunque se redibuje al desplazarse.
+            if let view, let column, let row = data.dataRow(line), row == data.selected,
+               Int(column.identifier.rawValue) == data.column {
+                outline(view, true)
+            }
+            return view
+        }
+
+        private func content(_ column: NSTableColumn?, line: Int) -> NSView? {
             if let group = data.line(line), group.isGroup {
                 let indent = String(repeating: "      ", count: Int(group.depth))
                 let name = data.grid.columns[Int(group.column)]
@@ -447,8 +577,9 @@ struct ResultTable: NSViewRepresentable {
             let field = NSTextField(string: shown ?? "")
             field.placeholderString = value == nil ? "NULL" : nil
             field.isBordered = false
-            field.drawsBackground = data.editingRow == row
-            field.backgroundColor = .selectedControlColor
+            // Solo se colorea lo modificado, no la fila entera.
+            field.drawsBackground = data.editingRow == row && data.changes[i] != nil
+            field.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.35)
             // Un valor recortado solo se ve entero en «Ver celda».
             field.isEditable = writable(i) && (value?.count ?? 0) <= 500
             field.isSelectable = true

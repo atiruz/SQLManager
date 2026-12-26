@@ -25,6 +25,8 @@ pub struct DataEditor {
     /// (fila, columna); las filas nuevas van después de las leídas.
     selected: Option<(usize, usize)>,
     buffer: String,
+    /// Tras un doble clic, el cuadro de la celda toma el teclado.
+    focus: bool,
     loading: bool,
     request: u64,
     message: String,
@@ -87,6 +89,7 @@ impl App {
             page: if limit == 0 { 1000 } else { limit.min(5000) },
             selected: None,
             buffer: String::new(),
+            focus: false,
             loading: false,
             request: 0,
             message: String::new(),
@@ -223,7 +226,11 @@ impl App {
                         Some(Some(_)) => "",
                     };
                     let field = egui::TextEdit::multiline(&mut e.buffer).hint_text(hint).desired_rows(1).desired_width(360.0);
-                    if ui.add_enabled(editable, field).changed() {
+                    let response = ui.add_enabled(editable, field);
+                    if std::mem::take(&mut e.focus) {
+                        response.request_focus();
+                    }
+                    if response.changed() {
                         e.set(row, column, Some(Some(e.buffer.clone())));
                     }
                     let value = e.value(row, column).flatten();
@@ -245,8 +252,21 @@ impl App {
             ui.separator();
             let total = e.rows.len() + e.changes.inserted.len();
             let (mut clicked, mut view) = (None, None);
+            let (mut moved, mut scroll_to) = (false, None);
+            if let Some((row, column)) = e.selected.filter(|_| e.viewer.is_none()) {
+                let (down, right, _) = grid::keys(ui);
+                if down != 0 || right != 0 {
+                    let row = grid::stepped(row, down, total);
+                    e.select(row, grid::stepped(column, right, e.columns.len()));
+                    (moved, scroll_to) = (true, Some(row));
+                }
+            }
             egui::ScrollArea::horizontal().show(ui, |ui| {
-                TableBuilder::new(ui)
+                let mut builder = TableBuilder::new(ui);
+                if let Some(row) = scroll_to {
+                    builder = builder.scroll_to_row(row, None);
+                }
+                builder
                     .striped(true)
                     .auto_shrink(false)
                     .sense(egui::Sense::click())
@@ -254,8 +274,11 @@ impl App {
                     .columns(Column::initial(140.0).at_least(40.0).resizable(true).clip(true), e.columns.len())
                     .header(22.0, |mut header| {
                         header.col(|_| {});
-                        for c in &e.columns {
+                        for (at, c) in e.columns.iter().enumerate() {
                             header.col(|ui| {
+                                if moved && e.selected.is_some_and(|s| s.1 == at) {
+                                    ui.scroll_to_rect(ui.max_rect(), None);
+                                }
                                 let key = if c.primary_key { " (clave)" } else { "" };
                                 ui.strong(format!("{}{key}", c.name));
                             });
@@ -308,8 +331,13 @@ impl App {
                 e.select(row, column);
             }
             if let Some((row, column)) = view {
-                let value = e.value(row, column).flatten();
-                e.viewer = value.map(|v| grid::Viewer::new(e.columns[column].name.clone(), &v));
+                // Si se puede escribir se edita; si no, se ve.
+                if e.editable(row, column) {
+                    e.focus = true;
+                } else {
+                    let value = e.value(row, column).flatten();
+                    e.viewer = value.map(|v| grid::Viewer::new(e.columns[column].name.clone(), &v));
+                }
             }
         });
         let mut message = None;

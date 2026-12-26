@@ -30,7 +30,35 @@ final class SqlTextView: NSTextView {
             complete(nil)
             return
         }
+        if moveInLine(event) { return }
         super.keyDown(with: event)
+    }
+
+    /// Inicio y Fin van a los extremos de la línea (con Mayúsculas, seleccionando);
+    /// con ⌘ o Ctrl, a los del texto. Por sí solo macOS solo desplaza la vista.
+    private func moveInLine(_ event: NSEvent) -> Bool {
+        guard let key = event.specialKey, key == .home || key == .end, !event.modifierFlags.contains(.option) else {
+            return false
+        }
+        let home = key == .home
+        let select = event.modifierFlags.contains(.shift)
+        if !event.modifierFlags.isDisjoint(with: [.command, .control]) {
+            switch (home, select) {
+            case (true, false): moveToBeginningOfDocument(nil)
+            case (true, true): moveToBeginningOfDocumentAndModifySelection(nil)
+            case (false, false): moveToEndOfDocument(nil)
+            case (false, true): moveToEndOfDocumentAndModifySelection(nil)
+            }
+        } else {
+            switch (home, select) {
+            case (true, false): moveToLeftEndOfLine(nil)
+            case (true, true): moveToLeftEndOfLineAndModifySelection(nil)
+            case (false, false): moveToRightEndOfLine(nil)
+            case (false, true): moveToRightEndOfLineAndModifySelection(nil)
+            }
+        }
+        scrollRangeToVisible(selectedRange())
+        return true
     }
 
     private var halves: (before: String, after: String) {
@@ -86,18 +114,7 @@ final class SqlTextView: NSTextView {
         storage.beginEditing()
         storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: full)
         for span in highlightSql(text: string) {
-            let color: NSColor
-            switch span.color {
-            case .plain: color = .textColor
-            case .keyword: color = .systemBlue
-            case .type: color = .systemTeal
-            case .function: color = .systemBrown
-            case .operator: color = .systemPink
-            case .str: color = .systemOrange
-            case .number: color = .systemGreen
-            case .comment: color = .systemGray
-            }
-            storage.addAttribute(.foregroundColor, value: color, range: NSRange(location: Int(span.start), length: Int(span.length)))
+            storage.addAttribute(.foregroundColor, value: span.color.nsColor, range: NSRange(location: Int(span.start), length: Int(span.length)))
         }
         storage.removeAttribute(.underlineStyle, range: full)
         references = conn.flatMap { id in engine?.references(id: id, text: string) } ?? []
@@ -239,6 +256,21 @@ struct SqlEditor: NSViewRepresentable {
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let view = notification.object as? NSTextView else { return }
             parent.onSelection((view.string as NSString).substring(with: view.selectedRange()))
+        }
+    }
+}
+
+extension SqlColor {
+    var nsColor: NSColor {
+        switch self {
+        case .plain: .textColor
+        case .keyword: .systemBlue
+        case .type: .systemTeal
+        case .function: .systemBrown
+        case .operator: .systemPink
+        case .str: .systemOrange
+        case .number: .systemGreen
+        case .comment: .systemGray
         }
     }
 }

@@ -22,7 +22,11 @@ impl App {
                 ui.vertical_centered(|ui| {
                     ui.heading(egui::RichText::new("SQLManager").size(30.0));
                     ui.label("Consultas, datos y análisis para PostgreSQL");
-                    ui.weak(format!("Versión {} · servidores PostgreSQL 10 o posteriores", env!("CARGO_PKG_VERSION")));
+                    ui.weak(format!(
+                        "Versión {} · rev. {} · servidores PostgreSQL 10 o posteriores",
+                        env!("CARGO_PKG_VERSION"),
+                        crate::core::REVISION
+                    ));
                 });
                 ui.add_space(18.0);
                 ui.horizontal(|ui| {

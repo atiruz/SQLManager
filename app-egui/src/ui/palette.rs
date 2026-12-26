@@ -283,7 +283,7 @@ impl App {
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.heading("SQLManager");
-                    ui.label(concat!("Versión ", env!("CARGO_PKG_VERSION")));
+                    ui.label(format!("Versión {} · rev. {}", env!("CARGO_PKG_VERSION"), crate::core::REVISION));
                     ui.add_space(8.0);
                     ui.label("Administrador de bases de datos PostgreSQL.");
                     ui.label("Aplicación hecha por Victor Rommel Zurita.");
