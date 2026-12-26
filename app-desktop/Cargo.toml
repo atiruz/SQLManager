@@ -1,0 +1,11 @@
+[package]
+name = "app-desktop"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+app-core = { path = "../app-core" }
+anyhow = "1"
+iced = { version = "0.14.0", features = ["advanced", "svg", "tokio"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.15"
