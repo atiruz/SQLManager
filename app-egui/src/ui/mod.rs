@@ -108,6 +108,9 @@ pub struct App {
     pending_connect: Vec<i64>,
     /// Ventana con cambios cuyo cierre se está confirmando.
     closing: Option<u64>,
+    /// Se está preguntando si salir, y si ya se aceptó.
+    quitting: bool,
+    quit_confirmed: bool,
     tree: tree::Tree,
     editor: editor::Editor,
     tools: tools::Tools,
@@ -160,6 +163,8 @@ impl App {
             grants: None,
             pending_connect: Vec::new(),
             closing: None,
+            quitting: false,
+            quit_confirmed: false,
             profiles,
             links: HashMap::new(),
             passwords: HashMap::new(),
@@ -364,6 +369,7 @@ impl eframe::App for App {
         self.script_ui(ctx);
         self.delete_ui(ctx);
         self.close_ui(ctx);
+        self.quit_ui(ctx);
         self.templates_ui(ctx);
         self.params_ui(ctx);
         self.favorites_ui(ctx);

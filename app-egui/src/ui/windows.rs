@@ -156,6 +156,44 @@ impl App {
         }
     }
 
+    /// Al pedir el cierre de la aplicación se pregunta antes de salir.
+    pub(super) fn quit_ui(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quit_confirmed {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.quitting = true;
+        }
+        if !self.quitting {
+            return;
+        }
+        let (mut confirm, mut cancel) = (false, ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)));
+        egui::Window::new("Cerrar SQLManager")
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                ui.label("¿Cerrar SQLManager?");
+                let lines = self.editor.quit_warnings();
+                if lines.is_empty() {
+                    ui.weak("Las consultas escritas se conservan.");
+                }
+                for line in lines {
+                    ui.weak(line);
+                }
+                ui.horizontal(|ui| {
+                    confirm = ui.button("Cerrar").clicked();
+                    cancel |= ui.button("Cancelar").clicked();
+                });
+            });
+        if confirm {
+            self.quit_confirmed = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if confirm || cancel {
+            self.quitting = false;
+        }
+    }
+
     /// Lista de ventanas abiertas.
     pub(super) fn window_bar_ui(&mut self, ui: &mut egui::Ui) {
         let current = self.editor.current_window();

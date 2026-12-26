@@ -208,6 +208,23 @@ final class Model: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.revealed = id }
     }
 
+    /// Avisos para la confirmación de salida.
+    var quitWarnings: [String] {
+        var lines: [String] = []
+        if tabs.contains(where: \.running) { lines.append("Hay una consulta en ejecución.") }
+        let unsaved = windows.contains { window in
+            if let role = window as? RoleWindow { return role.dirty }
+            if let design = window as? DesignWindow { return design.dirty }
+            guard let object = window as? ObjectWindow else { return false }
+            return object.code != object.loaded || object.sequence != object.original || object.data?.isEditing == true
+        }
+        if unsaved { lines.append("Hay cambios sin guardar en una ventana abierta: se perderán.") }
+        if profiles.contains(where: { connected.contains($0.id) && $0.manualCommit }) {
+            lines.append("Lo que no haya confirmado en las transacciones se revertirá.")
+        }
+        return lines
+    }
+
     func disconnect(_ id: Int64) {
         windows.removeAll { $0.owner == id }
         if !windows.contains(where: { $0.id == activeWindow }) { activeWindow = nil }

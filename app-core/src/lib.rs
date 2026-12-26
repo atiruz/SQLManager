@@ -4,6 +4,7 @@ uniffi::setup_scaffolding!();
 pub mod engine;
 pub mod highlight;
 pub mod xml;
+mod xsd;
 
 /// Revisión de la versión publicada, con la fecha en formato AAMMDD.
 pub const REVISION: &str = "261226";

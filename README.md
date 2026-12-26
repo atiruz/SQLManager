@@ -90,7 +90,9 @@ El proyecto es un workspace de Cargo: la lógica está en `app-core` y hay tres 
   resultado salga de una sola tabla e incluya su clave primaria.
 - «Ver celda» reconoce JSON y XML; el XML se muestra con sangría y colores, y «Texto» lo deja tal como está guardado.
   En la pestaña XML se puede comprobar que esté bien formado y validarlo contra un esquema XSD que se elija; los errores
-  indican línea y columna. Los `include`/`import` del esquema se leen solo de su carpeta, nunca de internet.
+  indican línea y columna. Lo que el esquema pide con `include`/`import` se reúne solo (también si está en ISO-8859-1,
+  en otra carpeta o figura como dirección de internet y hay un archivo con ese nombre); nunca se descarga nada. Si el XML
+  no declara espacio de nombres y el esquema sí lo tiene, se valida con el del esquema y se avisa.
 - En el árbol, un clic marca el objeto y el doble clic lo abre.
 - Cada objeto del árbol lleva su icono (las funciones distinguen valor, conjunto `SETOF`/`TABLE` y procedimiento).
   Los nombres se recortan al ancho del panel y el completo aparece al pasar el cursor.

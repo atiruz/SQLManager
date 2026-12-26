@@ -292,7 +292,7 @@ impl Viewer {
         });
         if let Some(check) = &self.check {
             let color = if check.valid { egui::Color32::from_rgb(56, 161, 105) } else { ui.visuals().error_fg_color };
-            egui::ScrollArea::vertical().id_salt("xml-check").max_height(110.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("xml-check").max_height(180.0).show(ui, |ui| {
                 ui.add(egui::Label::new(egui::RichText::new(&check.message).color(color)).wrap());
             });
         }

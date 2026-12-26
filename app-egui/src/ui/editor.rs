@@ -515,6 +515,21 @@ impl Editor {
         self.active = shown.min(self.tabs.len().saturating_sub(1));
     }
 
+    /// Avisos para la confirmación de salida.
+    pub fn quit_warnings(&self) -> Vec<&'static str> {
+        let mut lines = Vec::new();
+        if self.running() {
+            lines.push("Hay una consulta en ejecución.");
+        }
+        if self.tabs.iter().any(|t| self.unsaved(t.id)) {
+            lines.push("Hay cambios sin guardar en una ventana abierta: se perderán.");
+        }
+        if self.tabs.iter().any(|t| t.pending) {
+            lines.push("Lo que no haya confirmado en las transacciones se revertirá.");
+        }
+        lines
+    }
+
     pub fn has_pending(&self, conn: i64) -> bool {
         self.tabs.iter().any(|t| t.pending && t.own.as_ref().is_some_and(|o| o.0 == conn))
     }

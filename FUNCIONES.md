@@ -9,6 +9,7 @@ macOS (SwiftUI), Windows y Linux (egui).
 - [x] Resultados en pestaña o en la misma ventana (⌘D)
 - [x] Conservar todos los resultados o solo el último
 - [x] Cerrar pestañas con el botón central
+- [x] Confirmación al cerrar la aplicación, con aviso de lo que se perdería
 - [x] Tema claro / oscuro
 
 ## Árbol e inicio

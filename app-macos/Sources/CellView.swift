@@ -53,13 +53,19 @@ struct CellSheet: View {
             }
         }
         if let check {
-            ScrollView {
-                Text(check.message)
-                    .foregroundStyle(check.valid ? Color.green : Color.red)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            let message = Text(check.message)
+                .foregroundStyle(check.valid ? Color.green : Color.red)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            // Se ve entero; solo una lista larga de errores lleva desplazamiento,
+            // para no dejar fuera el XML y el botón de cerrar.
+            let rows = check.message.split(separator: "\n").reduce(0) { $0 + 1 + $1.count / 90 }
+            if rows <= 10 {
+                message
+            } else {
+                ScrollView { message }.frame(height: 180)
             }
-            .frame(height: check.valid ? 20 : 110)
         }
     }
 

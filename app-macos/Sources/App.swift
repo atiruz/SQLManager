@@ -29,6 +29,8 @@ struct PgManagerApp: App {
                 .onAppear {
                     delegate.watchRunKeys { model.execute() }
                     delegate.watchMiddleClick { model.closeHovered() }
+                    delegate.warnings = { model.quitWarnings }
+                    delegate.watchCloseButton()
                 }
         }
         .commands {
@@ -101,6 +103,30 @@ func showAbout() {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: Any?
     private var clicks: Any?
+    /// Lo que se perdería al salir.
+    var warnings: @MainActor () -> [String] = { [] }
+
+    /// El botón rojo y ⌘W salen de la aplicación: así preguntan antes de que la
+    /// ventana desaparezca.
+    func watchCloseButton() {
+        DispatchQueue.main.async {
+            for window in NSApp.windows where window.title == "SQLManager" {
+                let button = window.standardWindowButton(.closeButton)
+                button?.target = NSApp
+                button?.action = #selector(NSApplication.terminate(_:))
+            }
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let alert = NSAlert()
+        alert.messageText = "¿Cerrar SQLManager?"
+        let lines = MainActor.assumeIsolated { warnings() }
+        alert.informativeText = lines.isEmpty ? "Las consultas escritas se conservan." : lines.joined(separator: "\n")
+        alert.addButton(withTitle: "Cerrar")
+        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
+    }
 
     /// El botón central cierra la pestaña o ventana bajo el puntero.
     func watchMiddleClick(_ close: @escaping @MainActor () -> Void) {

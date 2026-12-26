@@ -1,5 +1,6 @@
 //! XML de una celda: se reconoce, se sangra para leerlo, se colorea y se valida.
 use super::highlight::Paint;
+use super::xsd;
 use std::path::Path;
 use uppsala::{parse_bytes, XmlError, XsdValidator};
 
@@ -34,18 +35,26 @@ fn describe(error: &XmlError) -> String {
     }
 }
 
-/// Los XSD antiguos suelen venir en ISO-8859-1.
-fn readable(bytes: Vec<u8>) -> Vec<u8> {
-    let utf16 = bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]);
-    if utf16 || std::str::from_utf8(&bytes).is_ok() {
-        bytes
-    } else {
-        bytes.iter().map(|&b| b as char).collect::<String>().into_bytes()
+/// El XML con `xmlns` en la raíz, si no declara ninguno y el esquema tiene ese
+/// elemento en un espacio de nombres. Es lo habitual en un documento sacado de
+/// su sobre (por ejemplo, un DTE de un EnvioDTE).
+fn with_namespace(text: &str, document: &uppsala::Document, schema: &xsd::Bundle) -> Option<String> {
+    let target = schema.target.as_deref()?;
+    let root = document.element(document.document_element()?)?;
+    let local: &str = &root.name.local_name;
+    if root.name.namespace_uri.is_some() || !schema.elements.iter().any(|e| e == local) {
+        return None;
     }
+    let open = format!("<{local}");
+    let at = text.match_indices(&open).map(|(at, _)| at + open.len()).find(|&end| {
+        text[end..].starts_with(|c: char| c.is_whitespace() || c == '>' || c == '/')
+    })?;
+    let target = target.replace('&', "&amp;").replace('"', "&quot;");
+    Some(format!("{} xmlns=\"{target}\"{}", &text[..at], &text[at..]))
 }
 
-/// Comprueba que esté bien formado y, si se indica un XSD, que lo cumpla. Los
-/// `include` e `import` se leen solo de la carpeta del XSD, nunca de la red.
+/// Comprueba que esté bien formado y, si se indica un XSD, que lo cumpla. Lo que
+/// el esquema incluye o importa se reúne solo (ver [`xsd::bundle`]).
 pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
     let fail = |message: String| XmlCheck { valid: false, message };
     let text = text.trim_start_matches('\u{feff}').trim_end();
@@ -56,21 +65,38 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
     let Some(path) = xsd else { return XmlCheck { valid: true, message: "El XML está bien formado.".into() } };
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let unusable = |why: String| fail(format!("No se pudo usar el esquema «{name}».\n{why}"));
-    let bytes = match std::fs::read(path) {
-        Ok(bytes) => readable(bytes),
+    let bundle = match xsd::bundle(path) {
+        Ok(bundle) => bundle,
+        Err(e) => return unusable(e),
+    };
+    let missing: String = bundle.missing.iter().map(|m| format!("\nFalta el archivo {m}.")).collect();
+    let bytes = match std::fs::read(&bundle.main) {
+        Ok(bytes) => bytes,
         Err(e) => return unusable(e.to_string()),
     };
     let schema = match parse_bytes(&bytes) {
         Ok(schema) => schema,
         Err(e) => return unusable(describe(&e)),
     };
-    let validator = match XsdValidator::from_schema_with_base_path(&schema, Some(path)) {
+    let validator = match XsdValidator::from_schema_with_base_path(&schema, Some(&bundle.main)) {
         Ok(validator) => validator,
-        Err(e) => return unusable(describe(&e)),
+        Err(e) => return unusable(format!("{}{missing}", describe(&e))),
     };
+    let adjusted = with_namespace(text, &document, &bundle);
+    let mut note = String::new();
+    let document = match adjusted.as_deref().map(uppsala::parse) {
+        Some(Ok(adjusted)) => {
+            let target = bundle.target.as_deref().unwrap_or_default();
+            note = format!("\nEl XML no declara el espacio de nombres; se validó como si tuviera «{target}».");
+            adjusted
+        }
+        _ => document,
+    };
+    note += &missing;
     let errors = validator.validate(&document);
     if errors.is_empty() {
-        return XmlCheck { valid: true, message: format!("Correcto: el XML cumple el esquema «{name}».") };
+        let message = format!("Correcto: el XML cumple el esquema «{name}».{note}");
+        return XmlCheck { valid: true, message };
     }
     let mut lines: Vec<String> = errors
         .iter()
@@ -87,7 +113,7 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
         1 => "1 error".into(),
         n => format!("{n} errores"),
     };
-    fail(format!("No cumple el esquema «{name}»: {count}.\n{}", lines.join("\n")))
+    fail(format!("No cumple el esquema «{name}»: {count}.{note}\n{}", lines.join("\n")))
 }
 
 #[derive(PartialEq, Clone, Copy)]
@@ -323,6 +349,50 @@ mod tests {
         assert!(!bad.valid && bad.message.contains("1 error"), "{}", bad.message);
         assert!(!missing.valid && missing.message.starts_with("No se pudo usar"));
         assert!(!not_schema.valid, "{}", not_schema.message);
+    }
+
+    #[test]
+    fn gathers_referenced_schemas() {
+        let dir = std::env::temp_dir().join(format!("sqlmanager-juego-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("principal")).unwrap();
+        std::fs::create_dir_all(dir.join("comunes")).unwrap();
+        let main = dir.join("principal/doc.xsd");
+        let xs = "xmlns:xs='http://www.w3.org/2001/XMLSchema'";
+        // Uno en otra carpeta, en ISO-8859-1; otro pedido por internet y uno que falta.
+        std::fs::write(
+            &main,
+            format!(
+                "<xs:schema {xs} xmlns='urn:d' targetNamespace='urn:d' elementFormDefault='qualified'>\
+                 <xs:include schemaLocation='../comunes/tipos.xsd'/>\
+                 <xs:import namespace='urn:f' schemaLocation='https://ejemplo.invalid/x/firma.xsd'/>\
+                 <xs:import namespace='urn:n' schemaLocation='nada.xsd'/>\
+                 <xs:element name='doc'><xs:complexType><xs:sequence><xs:element name='razon' type='Razon'/>\
+                 </xs:sequence></xs:complexType></xs:element></xs:schema>"
+            ),
+        )
+        .unwrap();
+        let mut types = format!(
+            "<?xml version='1.0' encoding='ISO-8859-1'?><xs:schema {xs} targetNamespace='urn:d'><!-- Raz?n -->\
+             <xs:simpleType name='Razon'><xs:restriction base='xs:string'><xs:maxLength value='5'/>\
+             </xs:restriction></xs:simpleType></xs:schema>"
+        )
+        .into_bytes();
+        let accent = types.iter().position(|&b| b == b'?' ).and_then(|first| {
+            types[first + 1..].windows(5).position(|w| w == b"Raz?n").map(|p| first + 1 + p + 3)
+        });
+        types[accent.unwrap()] = 0xF3;
+        std::fs::write(dir.join("comunes/tipos.xsd"), types).unwrap();
+        std::fs::write(dir.join("principal/firma.xsd"), format!("<xs:schema {xs} targetNamespace='urn:f'/>")).unwrap();
+
+        let good = check("<doc xmlns='urn:d'><razon>abc</razon></doc>", Some(&main));
+        let long = check("<doc xmlns='urn:d'><razon>abcdefgh</razon></doc>", Some(&main));
+        let bare = check("<doc><razon>abc</razon></doc>", Some(&main));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(good.valid, "{}", good.message);
+        assert!(good.message.contains("Falta el archivo «nada.xsd», que pide «doc.xsd»"), "{}", good.message);
+        assert!(!good.message.contains("firma"), "{}", good.message);
+        assert!(!long.valid, "{}", long.message);
+        assert!(bare.valid && bare.message.contains("espacio de nombres"), "{}", bare.message);
     }
 
     #[test]
