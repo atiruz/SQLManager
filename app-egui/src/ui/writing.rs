@@ -1,5 +1,6 @@
 //! Ayudas para escribir consultas: parámetros, buscar y reemplazar, favoritas
 //! y formato.
+use crate::core::i18n::{fill, tr};
 use super::App;
 use crate::core::{
     favorites::{self, Favorite},
@@ -70,7 +71,7 @@ impl App {
         let Some(ask) = &self.writing.ask else { return };
         let (mut run, mut close) = (false, false);
         let values = &mut self.writing.values;
-        egui::Window::new("Parámetros de la consulta")
+        egui::Window::new(tr("Parámetros de la consulta"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
@@ -82,15 +83,15 @@ impl App {
                         let field = ui.add_enabled(!v.null, egui::TextEdit::singleline(&mut v.text).min_size(egui::vec2(220.0, 0.0)));
                         run |= field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                         ui.checkbox(&mut v.null, "NULL");
-                        ui.checkbox(&mut v.raw, "sin comillas")
-                            .on_hover_text("Se inserta tal cual; por ejemplo para una lista o un nombre de columna");
+                        ui.checkbox(&mut v.raw, tr("sin comillas"))
+                            .on_hover_text(tr("Se inserta tal cual; por ejemplo para una lista o un nombre de columna"));
                         ui.end_row();
                     }
                 });
                 ui.separator();
                 ui.horizontal(|ui| {
-                    run |= ui.button("Ejecutar").clicked();
-                    close = ui.button("Cancelar").clicked() || ui.input(|i| i.key_pressed(Key::Escape));
+                    run |= ui.button(tr("Ejecutar")).clicked();
+                    close = ui.button(tr("Cancelar")).clicked() || ui.input(|i| i.key_pressed(Key::Escape));
                 });
             });
         if run {
@@ -148,18 +149,18 @@ impl App {
         let found = self.editor.text_and_selection().map(|(t, s)| (find::all(&t, &bar.text), t, s));
         let Some((found, text, selection)) = found else { return };
         ui.horizontal_wrapped(|ui| {
-            let field = ui.add(egui::TextEdit::singleline(&mut bar.text).hint_text("Buscar").desired_width(180.0));
+            let field = ui.add(egui::TextEdit::singleline(&mut bar.text).hint_text(tr("Buscar")).desired_width(180.0));
             if std::mem::take(&mut bar.focus) {
                 field.request_focus();
             }
             next |= field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             close |= field.has_focus() && ui.input(|i| i.key_pressed(Key::Escape));
-            previous = ui.button("<").on_hover_text("Anterior").clicked();
-            next |= ui.button(">").on_hover_text("Siguiente (⌘/Ctrl+G)").clicked();
-            ui.weak(format!("{} coincidencias", found.len()));
-            ui.add(egui::TextEdit::singleline(&mut bar.with).hint_text("Reemplazar por").desired_width(180.0));
-            one = ui.add_enabled(!found.is_empty(), egui::Button::new("Reemplazar")).clicked();
-            all = ui.add_enabled(!found.is_empty(), egui::Button::new("Todo")).clicked();
+            previous = ui.button("<").on_hover_text(tr("Anterior")).clicked();
+            next |= ui.button(">").on_hover_text(tr("Siguiente (⌘/Ctrl+G)")).clicked();
+            ui.weak(fill(tr("{} coincidencias"), &[&found.len()]));
+            ui.add(egui::TextEdit::singleline(&mut bar.with).hint_text(tr("Reemplazar por")).desired_width(180.0));
+            one = ui.add_enabled(!found.is_empty(), egui::Button::new(tr("Reemplazar"))).clicked();
+            all = ui.add_enabled(!found.is_empty(), egui::Button::new(tr("Todo"))).clicked();
             close |= ui.button("×").clicked();
         });
         let length = bar.text.chars().count();
@@ -206,33 +207,33 @@ impl App {
         let Some((name, filter)) = &mut self.writing.window else { return };
         let (mut open, mut save, mut insert, mut remove) = (true, false, None, None);
         let list = &self.writing.list;
-        egui::Window::new("Consultas favoritas").open(&mut open).default_width(520.0).show(ctx, |ui| {
+        egui::Window::new(tr("Consultas favoritas")).open(&mut open).default_width(520.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(name).hint_text("Nombre").desired_width(240.0));
+                ui.add(egui::TextEdit::singleline(name).hint_text(tr("Nombre")).desired_width(240.0));
                 save = ui
-                    .add_enabled(!name.trim().is_empty(), egui::Button::new("Guardar la consulta actual"))
-                    .on_hover_text("La selección o, si no hay, toda la pestaña")
+                    .add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Guardar la consulta actual")))
+                    .on_hover_text(tr("La selección o, si no hay, toda la pestaña"))
                     .clicked();
             });
             ui.separator();
-            ui.add(egui::TextEdit::singleline(filter).hint_text("Filtrar").desired_width(f32::INFINITY));
+            ui.add(egui::TextEdit::singleline(filter).hint_text(tr("Filtrar")).desired_width(f32::INFINITY));
             let needle = filter.to_lowercase();
             egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                 for f in list.iter().filter(|f| {
                     f.name.to_lowercase().contains(&needle) || f.sql.to_lowercase().contains(&needle)
                 }) {
                     ui.horizontal(|ui| {
-                        if ui.button("Abrir").clicked() {
+                        if ui.button(tr("Abrir")).clicked() {
                             insert = Some(f.clone());
                         }
-                        if ui.button("Eliminar").clicked() {
+                        if ui.button(tr("Eliminar")).clicked() {
                             remove = Some(f.name.clone());
                         }
                         ui.label(&f.name).on_hover_text(&f.sql);
                     });
                 }
                 if list.is_empty() {
-                    ui.weak("Aún no hay favoritas.");
+                    ui.weak(tr("Aún no hay favoritas."));
                 }
             });
         });

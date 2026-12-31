@@ -1,4 +1,5 @@
 //! Historial, constructor de consultas, carga, exportación, informes y copias.
+use crate::core::i18n::{fill, tr};
 use super::icons::{self, Glyph};
 use crate::core::store::address;
 use super::App;
@@ -39,7 +40,7 @@ struct Load {
 
 impl App {
     pub(super) fn tools_menu(&mut self, ui: &mut egui::Ui) {
-        let menu = ui.menu_button(icons::padded("Análisis"), |ui| {
+        let menu = ui.menu_button(icons::padded(tr("Análisis")), |ui| {
             for (name, query) in REPORTS {
                 if ui.button(*name).clicked() {
                     self.editor.open((*name).into(), (*query).into(), self.active);
@@ -48,8 +49,8 @@ impl App {
             }
         });
         icons::decorate(ui, &menu.response, Glyph::Chart);
-        let menu = ui.menu_button(icons::padded("Copias"), |ui| {
-            if ui.button("Respaldar base de datos…").clicked() {
+        let menu = ui.menu_button(icons::padded(tr("Copias")), |ui| {
+            if ui.button(tr("Respaldar base de datos…")).clicked() {
                 ui.close_menu();
                 if let Some(file) = rfd::FileDialog::new().set_file_name("respaldo.dump").save_file() {
                     if let Some(conn) = self.active {
@@ -57,7 +58,7 @@ impl App {
                     }
                 }
             }
-            if ui.button("Restaurar respaldo…").clicked() {
+            if ui.button(tr("Restaurar respaldo…")).clicked() {
                 ui.close_menu();
                 self.tools.restore = self.active.zip(rfd::FileDialog::new().pick_file());
             }
@@ -68,7 +69,7 @@ impl App {
     fn run_tool(&mut self, conn: i64, tool: Tool, file: PathBuf) {
         let Some(session) = self.session(conn) else { return };
         self.working = true;
-        self.status = "Trabajando…".into();
+        self.status = tr("Trabajando…").into();
         // `spawn` y no `spawn_for`: `working` debe apagarse aunque se desconecte.
         self.spawn(async move { transfer::run_tool(&session, tool, &file).await }, move |app, result| {
             app.working = false;
@@ -90,13 +91,13 @@ impl App {
             return;
         };
         self.working = true;
-        self.status = "Exportando…".into();
+        self.status = tr("Exportando…").into();
         self.spawn(
             async move { transfer::export_query(&session, &query, &file).await.map(|_| file) },
             |app, result| {
                 app.working = false;
                 if let Some(file) = app.report(result) {
-                    app.status = format!("Exportado a {}", file.display());
+                    app.status = fill(tr("Exportado a {}"), &[&file.display()]);
                 }
             },
         );
@@ -135,12 +136,12 @@ impl App {
     fn history_ui(&mut self, ctx: &egui::Context) {
         let Some(h) = &mut self.tools.history else { return };
         let (mut open, mut search, mut reuse, mut clear) = (true, false, None, false);
-        egui::Window::new("Historial").open(&mut open).default_size([640.0, 420.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Historial")).open(&mut open).default_size([640.0, 420.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                search = ui.add(egui::TextEdit::singleline(&mut h.search).hint_text("Buscar en el SQL")).changed();
+                search = ui.add(egui::TextEdit::singleline(&mut h.search).hint_text(tr("Buscar en el SQL"))).changed();
                 if h.confirm_clear {
-                    clear = ui.button("Confirmar: borrar todo").clicked();
-                } else if ui.button("Borrar historial").clicked() {
+                    clear = ui.button(tr("Confirmar: borrar todo")).clicked();
+                } else if ui.button(tr("Borrar historial")).clicked() {
                     h.confirm_clear = true;
                 }
             });
@@ -148,11 +149,8 @@ impl App {
                 for e in &h.entries {
                     ui.separator();
                     ui.horizontal(|ui| {
-                        ui.weak(format!(
-                            "{} · {} / {} · {} ms · {} filas",
-                            e.at, e.connection, e.database, e.millis, e.rows
-                        ));
-                        if ui.small_button("Abrir").clicked() {
+                        ui.weak(fill(tr("{} · {} / {} · {} ms · {} filas"), &[&e.at, &e.connection, &e.database, &e.millis, &e.rows]));
+                        if ui.small_button(tr("Abrir")).clicked() {
                             reuse = Some(e.sql.clone());
                         }
                     });
@@ -175,7 +173,7 @@ impl App {
             self.search_history();
         }
         if let Some(q) = reuse {
-            self.open_saved("Historial".into(), q);
+            self.open_saved(tr("Historial").into(), q);
         }
     }
 
@@ -183,24 +181,24 @@ impl App {
         let Some((conn, d, spec)) = &mut self.tools.builder else { return };
         let conn = *conn;
         let (mut open, mut generate) = (true, false);
-        egui::Window::new("Constructor de consultas").open(&mut open).default_width(480.0).show(ctx, |ui| {
+        egui::Window::new(tr("Constructor de consultas")).open(&mut open).default_width(480.0).show(ctx, |ui| {
             ui.strong(format!("{}.{}", d.object.schema, d.object.name));
-            ui.label("Columnas (ninguna marcada = todas)");
+            ui.label(tr("Columnas (ninguna marcada = todas)"));
             egui::ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
                 for (i, c) in d.columns.iter().enumerate() {
                     toggle(ui, &mut spec.columns, i, &c.name);
                 }
             });
             if !d.foreign_keys.is_empty() {
-                ui.label("Unir con");
+                ui.label(tr("Unir con"));
                 for (i, f) in d.foreign_keys.iter().enumerate() {
                     toggle(ui, &mut spec.joins, i, &format!("{}.{} ({})", f.ref_schema, f.ref_table, f.name));
                 }
             }
-            ui.label("Condición WHERE");
+            ui.label(tr("Condición WHERE"));
             ui.add(egui::TextEdit::singleline(&mut spec.filter).code_editor().desired_width(f32::INFINITY));
             ui.horizontal(|ui| {
-                ui.label("Ordenar por");
+                ui.label(tr("Ordenar por"));
                 let current = spec.order_by.and_then(|i| d.columns.get(i)).map_or("—", |c| c.name.as_str());
                 egui::ComboBox::from_id_salt("order").selected_text(current).show_ui(ui, |ui| {
                     ui.selectable_value(&mut spec.order_by, None, "—");
@@ -208,16 +206,16 @@ impl App {
                         ui.selectable_value(&mut spec.order_by, Some(i), &c.name);
                     }
                 });
-                ui.checkbox(&mut spec.descending, "Descendente");
+                ui.checkbox(&mut spec.descending, tr("Descendente"));
                 let mut limit = spec.limit.unwrap_or(0);
-                ui.label("Límite (0 = sin)");
+                ui.label(tr("Límite (0 = sin)"));
                 ui.add(egui::DragValue::new(&mut limit));
                 spec.limit = (limit > 0).then_some(limit);
             });
             ui.separator();
             let preview = d.select(spec);
             ui.monospace(&preview);
-            generate = ui.button("Abrir en el editor").clicked();
+            generate = ui.button(tr("Abrir en el editor")).clicked();
         });
         if generate {
             let (title, q) = (d.object.name.clone(), d.select(spec));
@@ -230,22 +228,22 @@ impl App {
 
     fn load_ui(&mut self, ctx: &egui::Context) {
         let Some(l) = &self.tools.load else { return };
-        let target = self.profile(l.conn).map_or_else(String::new, |p| format!("{} en {}", p.database, address(&p.host, p.port)));
+        let target = self.profile(l.conn).map_or_else(String::new, |p| fill(tr("{} en {}"), &[&p.database, &address(&p.host, p.port)]));
         let Some(l) = &mut self.tools.load else { return };
         let (mut open, mut start) = (true, false);
         let mut problem = None;
-        egui::Window::new("Cargar datos").open(&mut open).collapsible(false).show(ctx, |ui| {
-            ui.label(format!("Destino: {}.{} · {target}", l.schema, l.table));
-            ui.label("La primera fila debe nombrar las columnas. Los CSV, en UTF-8.");
+        egui::Window::new(tr("Cargar datos")).open(&mut open).collapsible(false).show(ctx, |ui| {
+            ui.label(fill(tr("Destino: {}.{} · {}"), &[&l.schema, &l.table, &target]));
+            ui.label(tr("La primera fila debe nombrar las columnas. Los CSV, en UTF-8."));
             ui.horizontal(|ui| {
-                if ui.button("Elegir archivo…").clicked() {
+                if ui.button(tr("Elegir archivo…")).clicked() {
                     l.file = rfd::FileDialog::new()
-                        .add_filter("Excel o CSV", &["xlsx", "xlsm", "xls", "ods", "csv", "txt", "tsv"])
+                        .add_filter(tr("Excel o CSV"), &["xlsx", "xlsm", "xls", "ods", "csv", "txt", "tsv"])
                         .pick_file();
                     (l.sheets, problem) = match l.file.as_deref().filter(|f| excel::is_spreadsheet(f)) {
                         Some(f) => match excel::sheet_names(f) {
                             Ok(sheets) => (sheets, None),
-                            Err(e) => (Vec::new(), Some(format!("No se pudo leer el libro: {e:#}"))),
+                            Err(e) => (Vec::new(), Some(fill(tr("No se pudo leer el libro: {}"), &[&format!("{:#}", e)]))),
                         },
                         None => (Vec::new(), None),
                     };
@@ -256,21 +254,21 @@ impl App {
             let spreadsheet = l.file.as_deref().is_some_and(excel::is_spreadsheet);
             if spreadsheet {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Hoja");
+                    ui.label(tr("Hoja"));
                     for name in &l.sheets {
                         ui.selectable_value(&mut l.sheet, name.clone(), name);
                     }
                 });
             } else {
                 ui.horizontal(|ui| {
-                    ui.label("Separador");
-                    for (c, name) in [(',', "coma"), (';', "punto y coma"), ('\t', "tabulador"), ('|', "barra")] {
+                    ui.label(tr("Separador"));
+                    for (c, name) in [(',', "coma"), (';', tr("punto y coma")), ('\t', "tabulador"), ('|', "barra")] {
                         ui.selectable_value(&mut l.delimiter, c, name);
                     }
                 });
             }
             let ready = l.file.is_some() && (!spreadsheet || !l.sheet.is_empty()) && !self.working;
-            start = ui.add_enabled(ready, egui::Button::new("Cargar")).clicked();
+            start = ui.add_enabled(ready, egui::Button::new(tr("Cargar"))).clicked();
         });
         if start {
             let (conn, file) = (l.conn, l.file.clone());
@@ -278,11 +276,11 @@ impl App {
             let sheet = l.sheet.clone();
             self.tools.load = None;
             let (Some(session), Some(file)) = (self.session(conn), file) else {
-                self.status = "La conexión de destino está cerrada".into();
+                self.status = tr("La conexión de destino está cerrada").into();
                 return;
             };
             self.working = true;
-            self.status = "Cargando…".into();
+            self.status = tr("Cargando…").into();
             self.spawn(
                 async move {
                     if excel::is_spreadsheet(&file) {
@@ -294,7 +292,7 @@ impl App {
                 |app, result| {
                     app.working = false;
                     if let Some(n) = app.report(result) {
-                        app.status = format!("Se cargaron {n} filas");
+                        app.status = fill(tr("Se cargaron {} filas"), &[&n]);
                     }
                 },
             );
@@ -313,17 +311,12 @@ impl App {
             return;
         };
         let (mut confirm, mut cancel) = (false, false);
-        egui::Window::new("Restaurar respaldo").collapsible(false).show(ctx, |ui| {
-            ui.label(format!(
-                "Se restaurará {} en la base «{}» de {}.",
-                file.display(),
-                session.profile.database,
-                session.profile.host
-            ));
-            ui.label("Se ejecuta el SQL contenido en el archivo: use solo respaldos de confianza.");
+        egui::Window::new(tr("Restaurar respaldo")).collapsible(false).show(ctx, |ui| {
+            ui.label(fill(tr("Se restaurará {} en la base «{}» de {}."), &[&file.display(), &session.profile.database, &session.profile.host]));
+            ui.label(tr("Se ejecuta el SQL contenido en el archivo: use solo respaldos de confianza."));
             ui.horizontal(|ui| {
-                confirm = ui.button("Restaurar").clicked();
-                cancel = ui.button("Cancelar").clicked();
+                confirm = ui.button(tr("Restaurar")).clicked();
+                cancel = ui.button(tr("Cancelar")).clicked();
             });
         });
         if confirm {

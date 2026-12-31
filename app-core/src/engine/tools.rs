@@ -1,6 +1,7 @@
 //! Actividad del servidor, mantenimiento, respaldos y demás herramientas.
 use super::{DetailSection, Engine, EngineError};
 use crate::admin;
+use crate::i18n::{fill, tr};
 use crate::catalog::{Object, ObjectKind};
 use crate::db::{self, ResultSet, Session};
 use crate::migrate::{self, Progress};
@@ -80,12 +81,12 @@ impl ScriptProgress {
 /// Consultas de análisis listas para abrir en una pestaña.
 #[uniffi::export]
 pub fn analysis_reports() -> Vec<NamedQuery> {
-    analyze::REPORTS.iter().map(|(name, sql)| NamedQuery { name: (*name).into(), sql: (*sql).into() }).collect()
+    analyze::REPORTS.iter().map(|(name, sql)| NamedQuery { name: tr(name).into(), sql: (*sql).into() }).collect()
 }
 
 #[uniffi::export]
 pub fn new_object_templates() -> Vec<NamedQuery> {
-    admin::TEMPLATES.iter().map(|(name, sql)| NamedQuery { name: (*name).into(), sql: (*sql).into() }).collect()
+    admin::TEMPLATES.iter().map(|(name, sql)| NamedQuery { name: tr(name).into(), sql: (*sql).into() }).collect()
 }
 
 /// Sentencias de un archivo; rechaza los que necesitan psql.
@@ -177,7 +178,7 @@ impl Engine {
             let client = session.extra_connection().await?;
             db::run(&client, query, usize::MAX).await
         })?;
-        Ok(sets.into_iter().enumerate().map(|(i, set)| section(set, format!("Resultado {}", i + 1))).collect())
+        Ok(sets.into_iter().enumerate().map(|(i, set)| section(set, fill(tr("Resultado {}"), &[&(i + 1)]))).collect())
     }
 
     /// Sentencias como VACUUM, que no admiten ir dentro de una transacción.

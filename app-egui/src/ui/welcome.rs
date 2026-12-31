@@ -1,5 +1,6 @@
 //! Pantalla de bienvenida: ocupa el lugar del editor mientras no hay ninguna
 //! conexión abierta.
+use crate::core::i18n::{fill, tr};
 use super::{colors, icons::{self, Glyph}};
 use super::App;
 use eframe::egui;
@@ -21,29 +22,25 @@ impl App {
                 ui.add_space(24.0);
                 ui.vertical_centered(|ui| {
                     ui.heading(egui::RichText::new("SQLManager").size(30.0));
-                    ui.label("Consultas, datos y análisis para PostgreSQL");
-                    ui.weak(format!(
-                        "Versión {} · rev. {} · servidores PostgreSQL 10 o posteriores",
-                        env!("CARGO_PKG_VERSION"),
-                        crate::core::REVISION
-                    ));
+                    ui.label(tr("Consultas, datos y análisis para PostgreSQL"));
+                    ui.weak(fill(tr("Versión {} · rev. {} · servidores PostgreSQL 10 o posteriores"), &[&env!("CARGO_PKG_VERSION"), &crate::core::REVISION]));
                 });
                 ui.add_space(18.0);
                 ui.horizontal(|ui| {
-                    register = icons::button(ui, Glyph::Plus, "Registrar base o servidor").clicked();
+                    register = icons::button(ui, Glyph::Plus, tr("Registrar base o servidor")).clicked();
                     manage = ui
-                        .add_enabled(!self.profiles.is_empty(), egui::Button::new("Administrar registros…"))
+                        .add_enabled(!self.profiles.is_empty(), egui::Button::new(tr("Administrar registros…")))
                         .clicked();
-                    history = icons::button(ui, Glyph::Clock, "Historial").clicked();
-                    import = icons::button(ui, Glyph::Download, "Importar configuración").clicked();
+                    history = icons::button(ui, Glyph::Clock, tr("Historial")).clicked();
+                    import = icons::button(ui, Glyph::Download, tr("Importar configuración")).clicked();
                 });
 
                 ui.add_space(18.0);
-                ui.strong("Últimas conexiones");
+                ui.strong(tr("Últimas conexiones"));
                 if self.profiles.is_empty() {
-                    ui.label("Todavía no hay conexiones. Registre una base o un servidor para empezar.");
+                    ui.label(tr("Todavía no hay conexiones. Registre una base o un servidor para empezar."));
                 } else if recent.is_empty() {
-                    ui.label("Aún no se ha conectado a ninguna base. Elija una en el árbol con doble clic.");
+                    ui.label(tr("Aún no se ha conectado a ninguna base. Elija una en el árbol con doble clic."));
                 }
                 egui::Grid::new("welcome-connections").num_columns(3).striped(true).spacing([18.0, 6.0]).show(ui, |ui| {
                     for p in recent.iter().filter_map(|&id| self.profile(id)) {
@@ -55,7 +52,7 @@ impl App {
                         // Un enlace sin sesión es una conexión en curso.
                         if self.links.contains_key(&p.id) {
                             ui.spinner();
-                        } else if icons::button(ui, Glyph::Play, "Conectar").clicked() {
+                        } else if icons::button(ui, Glyph::Play, tr("Conectar")).clicked() {
                             connect = Some(p.id);
                         }
                         ui.end_row();
@@ -63,10 +60,10 @@ impl App {
                 });
 
                 ui.add_space(18.0);
-                ui.strong("Para sacarle partido");
+                ui.strong(tr("Para sacarle partido"));
                 shortcuts(ui);
                 ui.add_space(12.0);
-                ui.weak("Las contraseñas se guardan en el llavero del sistema; las conexiones y el historial, en este equipo.");
+                ui.weak(tr("Las contraseñas se guardan en el llavero del sistema; las conexiones y el historial, en este equipo."));
             });
         });
         if let Some(id) = connect {
@@ -91,8 +88,8 @@ impl App {
     pub(super) fn open_saved(&mut self, title: String, sql: String) {
         let connected = |c: &i64| self.session(*c).is_some();
         let Some(conn) = self.editor.current_conn().filter(connected).or(self.active.filter(connected)) else {
-            self.status = "Conecte una base de datos primero".into();
-            self.toasts.push("Conecte una base de datos primero", true);
+            self.status = tr("Conecte una base de datos primero").into();
+            self.toasts.push(tr("Conecte una base de datos primero"), true);
             return;
         };
         self.editor.open(title, sql, Some(conn));
@@ -103,16 +100,16 @@ impl App {
 pub(super) fn shortcuts(ui: &mut egui::Ui) {
     egui::Grid::new("welcome-tips").num_columns(2).spacing([18.0, 4.0]).show(ui, |ui| {
         for (keys, what) in [
-            ("Doble clic / Enter", "Conectar la base marcada en el árbol"),
-            ("F9", "Ejecutar la consulta o solo lo seleccionado"),
-            ("⌘/Ctrl+N", "Nueva consulta"),
-        ("⌘/Ctrl+K", "Ir a una acción, base u objeto"),
-        ("Ctrl+Espacio", "Listar los objetos de la base"),
-            ("⇧⌘/Ctrl+F", "Formatear el SQL"),
-            ("⌘/Ctrl+F", "Buscar y reemplazar"),
-            ("⌘/Ctrl+clic", "Abrir el objeto subrayado en el editor"),
-            (":nombre", "Parámetro que se pide al ejecutar"),
-            ("Arrastrar un encabezado", "Agrupar los resultados por esa columna"),
+            (tr("Doble clic / Enter"), tr("Conectar la base marcada en el árbol")),
+            ("F9", tr("Ejecutar la consulta o solo lo seleccionado")),
+            ("⌘/Ctrl+N", tr("Nueva consulta")),
+        ("⌘/Ctrl+K", tr("Ir a una acción, base u objeto")),
+        (tr("Ctrl+Espacio"), tr("Listar columnas u objetos de la base")),
+            ("⇧⌘/Ctrl+F", tr("Formatear el SQL")),
+            ("⌘/Ctrl+F", tr("Buscar y reemplazar")),
+            (tr("⌘/Ctrl+clic"), tr("Abrir el objeto subrayado en el editor")),
+            (tr(":nombre"), tr("Parámetro que se pide al ejecutar")),
+            (tr("Arrastrar un encabezado"), tr("Agrupar los resultados por esa columna")),
         ] {
             ui.monospace(keys);
             ui.label(what);

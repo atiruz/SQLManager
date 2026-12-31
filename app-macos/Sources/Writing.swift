@@ -22,20 +22,20 @@ struct ParamSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Parámetros de la consulta").font(.headline)
+            Text(L("Parámetros de la consulta")).font(.headline)
             ForEach($values, id: \.name) { $value in
                 HStack {
                     Text(value.name).frame(width: 110, alignment: .trailing)
                     TextField("", text: $value.text).labelsHidden().disabled(value.null)
                     Toggle("NULL", isOn: $value.null)
-                    Toggle("sin comillas", isOn: $value.raw)
-                        .help("Se inserta tal cual; por ejemplo para una lista o un nombre de columna")
+                    Toggle(L("sin comillas"), isOn: $value.raw)
+                        .help(L("Se inserta tal cual; por ejemplo para una lista o un nombre de columna"))
                 }
             }
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Ejecutar") {
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Ejecutar")) {
                     dismiss()
                     model.answer(request, values)
                 }
@@ -91,22 +91,22 @@ struct FavoritesSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Consultas favoritas").font(.headline)
+            Text(L("Consultas favoritas")).font(.headline)
             HStack {
-                TextField("Nombre", text: $name)
-                Button("Guardar la consulta actual") { save() }
+                TextField(L("Nombre"), text: $name)
+                Button(L("Guardar la consulta actual")) { save() }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || model.currentText.isEmpty)
-                    .help("La selección o, si no hay, toda la pestaña")
+                    .help(L("La selección o, si no hay, toda la pestaña"))
             }
             Divider()
-            TextField("Filtrar", text: $filter)
+            TextField(L("Filtrar"), text: $filter)
             List(shown, id: \.name) { favorite in
                 HStack {
-                    Button("Abrir") {
+                    Button(L("Abrir")) {
                         model.openOffline(favorite.sql, title: favorite.name)
                         dismiss()
                     }
-                    Button("Eliminar") { delete(favorite) }
+                    Button(L("Eliminar")) { delete(favorite) }
                     Text(favorite.name)
                     Text(favorite.sql.replacingOccurrences(of: "\n", with: " "))
                         .foregroundStyle(.secondary)
@@ -114,10 +114,10 @@ struct FavoritesSheet: View {
                 }
                 .help(favorite.sql)
             }
-            if list.isEmpty { Text("Aún no hay favoritas.").foregroundStyle(.secondary) }
+            if list.isEmpty { Text(L("Aún no hay favoritas.")).foregroundStyle(.secondary) }
             HStack {
                 Spacer()
-                Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
         }
         .padding()

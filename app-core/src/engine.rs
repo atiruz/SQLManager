@@ -1,5 +1,6 @@
 //! API común de las interfaces nativas (SwiftUI por UniFFI y Slint en Rust).
 //! Los métodos bloquean: la interfaz debe llamarlos fuera de su hilo.
+use crate::i18n::{fill, tr};
 mod registry;
 mod tools;
 
@@ -297,7 +298,7 @@ pub struct Imported {
 }
 
 fn read_config(path: &str) -> anyhow::Result<Config> {
-    let bytes = std::fs::read(path).with_context(|| format!("No se pudo leer {path}"))?;
+    let bytes = std::fs::read(path).with_context(|| fill(tr("No se pudo leer {}"), &[&path]))?;
     Config::read(&bytes)
 }
 
@@ -366,7 +367,7 @@ pub fn sheet_names(path: String) -> Result<Vec<String>> {
     if !excel::is_spreadsheet(&file) {
         return Ok(Vec::new());
     }
-    Ok(excel::sheet_names(&file).context("No se pudo leer el libro")?)
+    Ok(excel::sheet_names(&file).context(tr("No se pudo leer el libro"))?)
 }
 
 /// El valor que se da a un `:parámetro`.
@@ -500,7 +501,7 @@ fn data_dir() -> anyhow::Result<PathBuf> {
     match std::env::var_os("PGMRT_DATA_DIR") {
         Some(dir) => Ok(dir.into()),
         None => Ok(directories::ProjectDirs::from("", "", "PgManagerRT")
-            .context("Sin carpeta de usuario")?
+            .context(tr("Sin carpeta de usuario"))?
             .data_dir()
             .to_path_buf()),
     }
@@ -630,14 +631,7 @@ impl Engine {
             queries: parts.queries,
         };
         let summary = config.apply(&lock(&self.store), parts)?;
-        let message = format!(
-            "Importado: {} conexiones nuevas ({} ya estaban), {} consultas, {} plantillas, {} favoritos",
-            summary.added.len(),
-            summary.existing,
-            summary.queries.len(),
-            summary.templates,
-            summary.favorites
-        );
+        let message = fill(tr("Importado: {} conexiones nuevas ({} ya estaban), {} consultas, {} plantillas, {} favoritos"), &[&summary.added.len(), &summary.existing, &summary.queries.len(), &summary.templates, &summary.favorites]);
         let added = summary.added.clone();
         let tabs = summary.queries.into_iter().map(|(title, sql, conn)| SavedTab { title, sql, conn, active: false });
         Ok(Imported { message, tabs: tabs.collect(), added })
@@ -741,8 +735,7 @@ impl Engine {
     pub fn complete(&self, id: i64, before: String, after: String, list: bool) -> Option<Suggestions> {
         let index = lock(&self.symbols).get(&id).cloned()?;
         let text = format!("{before}{after}");
-        let found = complete::columns(&text, before.len(), &index)
-            .or_else(|| list.then(|| complete::objects(&text, before.len(), &index)).flatten())?;
+        let found = complete::suggest(&text, before.len(), &index, list)?;
         let prefix = before.get(found.start..)?.to_string();
         let mut items = Vec::new();
         if found.all {
@@ -750,7 +743,7 @@ impl Engine {
         }
         for c in found.columns {
             let back = u32::from(found.objects && c.name.ends_with("()") && !c.data_type.ends_with("()"));
-            let insert = if found.objects { c.name.clone() } else { complete::written(&c.name) };
+            let insert = if found.ready { c.name.clone() } else { complete::written(&c.name) };
             let detail = format!("{} {}", c.data_type, c.mark).trim().to_string();
             items.push(Suggestion { label: c.name, insert, detail, back });
         }
@@ -779,9 +772,9 @@ impl Engine {
         let outcome = self.runtime.block_on(routine::compile(session, &text, &loaded, commit));
         let result = match outcome {
             Ok(done) => {
-                let mut message = if commit { "Función guardada" } else { "Sintaxis correcta; no se guardó nada" }.to_string();
+                let mut message = if commit { tr("Función guardada") } else { tr("Sintaxis correcta; no se guardó nada") }.to_string();
                 if done.another {
-                    message += ". Cambió el nombre o los argumentos: es otra función y la original se conserva";
+                    message += tr(". Cambió el nombre o los argumentos: es otra función y la original se conserva");
                 }
                 for notice in done.notices {
                     message += "\n";
@@ -996,7 +989,7 @@ impl Engine {
 
 impl Engine {
     fn profile(&self, id: i64) -> Result<Profile> {
-        Ok(self.profiles()?.into_iter().find(|p| p.id == id).context("La conexión ya no está registrada")?)
+        Ok(self.profiles()?.into_iter().find(|p| p.id == id).context(tr("La conexión ya no está registrada"))?)
     }
 
     fn session(&self, id: i64) -> Option<Session> {
@@ -1004,7 +997,7 @@ impl Engine {
     }
 
     fn open_session(&self, id: i64) -> Result<Session> {
-        Ok(self.session(id).context("La conexión está cerrada")?)
+        Ok(self.session(id).context(tr("La conexión está cerrada"))?)
     }
 
     /// Sin nombres solo se pierde el autocompletado, así que no es un error.
@@ -1026,14 +1019,14 @@ impl Engine {
     }
 
     fn meta(&self, handle: u64) -> Result<Arc<Meta>> {
-        Ok(lock(&self.metas).get(&handle).cloned().context("Vuelva a ejecutar la consulta")?)
+        Ok(lock(&self.metas).get(&handle).cloned().context(tr("Vuelva a ejecutar la consulta"))?)
     }
 
     fn change(&self, id: i64, handle: u64, row: Vec<Option<String>>, edit: Edit) -> Result<Vec<Option<String>>> {
         let session = self.open_session(id)?;
         let manual = self.profile(id)?.manual_commit;
         let meta = self.meta(handle)?;
-        let source = meta.source.as_ref().context("El resultado es de solo lectura")?;
+        let source = meta.source.as_ref().context(tr("El resultado es de solo lectura"))?;
         let mut rows = vec![row];
         let statement = result::statement(source, &rows, &edit)?;
         let returned = self.runtime.block_on(async {
@@ -1092,7 +1085,7 @@ impl Engine {
         match outcome {
             Ok(sets) => {
                 entry.rows = sets.iter().map(|r| r.count).sum::<u64>() as i64;
-                lines.push(format!("Correcto: {} filas en {millis} ms", entry.rows));
+                lines.push(fill(tr("Correcto: {} filas en {} ms"), &[&entry.rows, &millis]));
                 results = sets.into_iter().map(|r| self.grid(r)).collect();
             }
             Err(e) => {
@@ -1157,6 +1150,44 @@ pub fn xml_view(text: String) -> Option<XmlView> {
     Some(XmlView { text, spans })
 }
 
+/// El nombre de un objeto como se muestra en el título de su ventana.
+#[uniffi::export]
+pub fn display_name(name: String) -> String {
+    name.replace("character varying", "varchar")
+}
+
+/// Una versión más nueva, si la hay. Falla sin acceso a internet.
+#[uniffi::export]
+pub fn check_update() -> Result<Option<crate::update::Update>> {
+    crate::update::clean_up();
+    Ok(crate::update::check()?)
+}
+
+/// Descarga e instala; devuelve la aplicación que hay que volver a abrir.
+#[uniffi::export]
+pub fn install_update(update: crate::update::Update) -> Result<String> {
+    Ok(crate::update::install(&update)?.display().to_string())
+}
+
+#[uniffi::export]
+pub fn relaunch(target: String) {
+    crate::update::relaunch(std::path::Path::new(&target));
+}
+
+/// Fija el idioma al arrancar; `choice` vacío es el del sistema.
+#[uniffi::export]
+pub fn use_language(choice: String, system: String) -> String {
+    let code = crate::i18n::choose(&choice, &system);
+    crate::i18n::set_language(code);
+    code.into()
+}
+
+/// El texto en el idioma elegido.
+#[uniffi::export]
+pub fn translate(text: String) -> String {
+    crate::i18n::lookup(&text).map_or(text, str::to_string)
+}
+
 #[uniffi::export]
 pub fn revision() -> String {
     crate::REVISION.into()
@@ -1196,7 +1227,7 @@ fn section(title: &str, columns: &[&str], rows: Vec<Vec<String>>) -> DetailSecti
 }
 
 fn sections(d: &catalog::Details) -> Vec<DetailSection> {
-    let yes = |v: bool| if v { "Sí".to_string() } else { String::new() };
+    let yes = |v: bool| if v { tr("Sí").to_string() } else { String::new() };
     let mut out = Vec::new();
     if !d.foreign_keys.is_empty() {
         let rows = d.foreign_keys.iter().map(|f| {
@@ -1211,12 +1242,12 @@ fn sections(d: &catalog::Details) -> Vec<DetailSection> {
                 f.comment.clone().unwrap_or_default(),
             ]
         });
-        let columns = ["Clave", "Campos", "Tabla", "Campos referidos", "Al actualizar", "Al borrar", "Diferible", "Descripción"];
-        out.push(section("Claves foráneas", &columns, rows.collect()));
+        let columns = [tr("Clave"), tr("Campos"), tr("Tabla"), tr("Campos referidos"), tr("Al actualizar"), tr("Al borrar"), tr("Diferible"), tr("Descripción")];
+        out.push(section(tr("Claves foráneas"), &columns, rows.collect()));
     }
     let pairs = |list: &[(String, String)]| list.iter().map(|(a, b)| vec![a.clone(), b.clone()]).collect();
     if !d.constraints.is_empty() {
-        out.push(section("Restricciones", &["Nombre", "Definición"], pairs(&d.constraints)));
+        out.push(section(tr("Restricciones"), &[tr("Nombre"), tr("Definición")], pairs(&d.constraints)));
     }
     if !d.indexes.is_empty() {
         let rows = d.indexes.iter().map(|i| {
@@ -1231,13 +1262,13 @@ fn sections(d: &catalog::Details) -> Vec<DetailSection> {
                 i.comment.clone().unwrap_or_default(),
             ]
         });
-        let columns = ["Índice", "Expresión", "Campos", "Tipo", "Único", "Clave primaria", "Condición", "Descripción"];
-        out.push(section("Índices", &columns, rows.collect()));
+        let columns = [tr("Índice"), tr("Expresión"), tr("Campos"), tr("Tipo"), tr("Único"), tr("Clave primaria"), tr("Condición"), tr("Descripción")];
+        out.push(section(tr("Índices"), &columns, rows.collect()));
     }
     if !d.triggers.is_empty() {
-        out.push(section("Disparadores", &["Nombre", "Definición"], pairs(&d.triggers)));
+        out.push(section(tr("Disparadores"), &[tr("Nombre"), tr("Definición")], pairs(&d.triggers)));
     }
-    let depends = [("Depende de él", &d.dependencies.used_by), ("Depende de", &d.dependencies.uses)];
+    let depends = [(tr("Depende de él"), &d.dependencies.used_by), (tr("Depende de"), &d.dependencies.uses)];
     let rows: Vec<Vec<String>> = depends
         .iter()
         .flat_map(|(side, list)| {
@@ -1248,7 +1279,7 @@ fn sections(d: &catalog::Details) -> Vec<DetailSection> {
         })
         .collect();
     if !rows.is_empty() {
-        out.push(section("Dependencias", &["Relación", "Tipo", "Objeto", "Por"], rows));
+        out.push(section(tr("Dependencias"), &[tr("Relación"), tr("Tipo"), tr("Objeto"), tr("Por")], rows));
     }
     out
 }

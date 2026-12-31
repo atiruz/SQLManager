@@ -1,4 +1,5 @@
 //! Carga y descarga de datos (COPY) y copias de seguridad (pg_dump/pg_restore).
+use crate::i18n::{fill, tr};
 use super::{db::{describe, Session}, excel, sql};
 use anyhow::{bail, Context, Result};
 use bytes::Bytes;
@@ -16,7 +17,7 @@ async fn copy_csv(
     delimiter: u8,
 ) -> Result<u64> {
     if header.is_empty() {
-        bail!("El archivo no tiene cabecera");
+        bail!(tr("El archivo no tiene cabecera"));
     }
     let columns: Vec<String> = header.iter().map(|h| sql::ident(h.trim_start_matches('\u{feff}').trim())).collect();
     let delim = sql::literal(&(delimiter as char).to_string());
@@ -42,12 +43,12 @@ async fn copy_csv(
 /// Carga un CSV UTF-8 cuya primera fila nombra las columnas.
 pub async fn import_csv(session: &Session, schema: &str, table: &str, file: &Path, delimiter: u8) -> Result<u64> {
     if !delimiter.is_ascii() || matches!(delimiter, b'\n' | b'\r' | b'"' | b'\\') {
-        bail!("Delimitador no válido");
+        bail!(tr("Delimitador no válido"));
     }
     let header: Vec<String> = csv::ReaderBuilder::new()
         .delimiter(delimiter)
         .from_path(file)
-        .with_context(|| format!("No se pudo abrir {}", file.display()))?
+        .with_context(|| fill(tr("No se pudo abrir {}"), &[&file.display()]))?
         .headers()?
         .iter()
         .map(str::to_string)
@@ -66,7 +67,7 @@ pub async fn import_sheet(session: &Session, schema: &str, table: &str, file: &P
 async fn copy_query(session: &Session, query: &str, out: &mut impl Write) -> Result<()> {
     let parts = sql::statements(query);
     let [one] = parts.as_slice() else {
-        bail!("La exportación necesita una sola consulta");
+        bail!(tr("La exportación necesita una sola consulta"));
     };
     let client = session.extra_connection().await?;
     // Transacción de solo lectura: exportar nunca debe modificar datos.
@@ -98,7 +99,7 @@ pub async fn export_query(session: &Session, query: &str, file: &Path) -> Result
         let client = session.extra_connection().await?;
         super::db::run(&client, "BEGIN READ ONLY", 0).await?;
         let sets = super::db::run(&client, query.trim().trim_end_matches(';'), usize::MAX).await?;
-        let Some(set) = sets.first() else { bail!("La consulta no devuelve filas") };
+        let Some(set) = sets.first() else { bail!(tr("La consulta no devuelve filas")) };
         let headers: Vec<&str> = set.columns.iter().map(String::as_str).collect();
         let rows: Vec<Vec<Option<&str>>> = set.rows.iter().map(|r| r.iter().map(Option::as_deref).collect()).collect();
         let table = file.file_stem().map_or_else(|| "tabla".into(), |s| s.to_string_lossy().into_owned());
@@ -169,9 +170,9 @@ pub async fn run_tool(session: &Session, tool: Tool, file: &Path) -> Result<Stri
         // Sin --clean: no borra objetos existentes; todo o nada.
         Tool::Restore => cmd.args(["--single-transaction", "--dbname", &p.database]).arg(file),
     };
-    let out = cmd.output().await.with_context(|| format!("No se pudo ejecutar {name}"))?;
+    let out = cmd.output().await.with_context(|| fill(tr("No se pudo ejecutar {}"), &[&name]))?;
     if !out.status.success() {
-        bail!("{name} falló:\n{}", String::from_utf8_lossy(&out.stderr));
+        bail!("{}", fill(tr("{} falló:\n{}"), &[&name, &String::from_utf8_lossy(&out.stderr)]));
     }
-    Ok(format!("{name} terminó correctamente: {}", file.display()))
+    Ok(fill(tr("{} terminó correctamente: {}"), &[&name, &file.display()]))
 }

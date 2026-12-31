@@ -3,48 +3,55 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var model: Model
     @AppStorage("theme") private var theme = "sistema"
+    @State private var language = LanguageChoice.saved
 
     /// Las opciones de la aplicación, siempre a la vista.
     private var topBar: some View {
         HStack(spacing: 8) {
-            Button { model.editing = .init(profile: newProfile()) } label: { Label("Registrar", systemImage: "plus") }
+            Button { model.editing = .init(profile: newProfile()) } label: { Label(L("Registrar"), systemImage: "plus") }
             Button { if let id = model.activeConnection { model.disconnect(id) } } label: {
-                Label("Desconectar", systemImage: "xmark.circle")
+                Label(L("Desconectar"), systemImage: "xmark.circle")
             }
             .disabled(model.activeConnection == nil)
             Divider().frame(height: 16)
-            Button { model.newTab() } label: { Label("Nueva consulta", systemImage: "square.and.pencil") }
+            Button { model.newTab() } label: { Label(L("Nueva consulta"), systemImage: "square.and.pencil") }
                 .help("⌘N")
-            Button { model.showHistory = true } label: { Label("Historial", systemImage: "clock") }
+            Button { model.showHistory = true } label: { Label(L("Historial"), systemImage: "clock") }
                 .help("⌘Y")
             Divider().frame(height: 16)
             Menu {
                 ToolItems(model: model)
             } label: {
-                Label("Herramientas", systemImage: "wrench.and.screwdriver")
+                Label(L("Herramientas"), systemImage: "wrench.and.screwdriver")
             }
             .fixedSize()
             Menu {
-                Button("Registrar un servidor completo…") { model.wizard = .init(profile: newProfile()) }
-                Button("Administrar registros…") { model.openManager() }
-                Button("Contraseñas por servidor…") { model.passwords = .init() }
+                Button(L("Registrar un servidor completo…")) { model.wizard = .init(profile: newProfile()) }
+                Button(L("Administrar registros…")) { model.openManager() }
+                Button(L("Contraseñas por servidor…")) { model.passwords = .init() }
                 if !model.orphanTabs.isEmpty {
-                    Button("Traer consultas sin conexión (\(model.orphanTabs.count))") { model.adoptOrphans() }
+                    Button(L("Traer consultas sin conexión ({})", model.orphanTabs.count)) { model.adoptOrphans() }
                 }
-                Button("Importar configuración…") { model.chooseImport() }
-                Button("Exportar configuración…") { model.exportConfig() }
-                Button("Usuarios y grupos…") { model.openCurrentUsers() }
-                Button("Consultas favoritas…") { model.showFavorites = true }
-                Button("Plantillas de teclado…") { model.showTemplates = true }
-                Button("Nueva tabla…") { if let conn = model.activeConnection { model.newTable(conn) } }
+                Button(L("Importar configuración…")) { model.chooseImport() }
+                Button(L("Exportar configuración…")) { model.exportConfig() }
+                Button(L("Usuarios y grupos…")) { model.openCurrentUsers() }
+                Button(L("Consultas favoritas…")) { model.showFavorites = true }
+                Button(L("Plantillas de teclado…")) { model.showTemplates = true }
+                Button(L("Nueva tabla…")) { if let conn = model.activeConnection { model.newTable(conn) } }
                     .disabled(model.activeConnection == nil)
-                Picker("Tema", selection: $theme) {
-                    Text("Del sistema").tag("sistema")
-                    Text("Claro").tag("claro")
-                    Text("Oscuro").tag("oscuro")
+                Picker(L("Tema"), selection: $theme) {
+                    Text(L("Del sistema")).tag("sistema")
+                    Text(L("Claro")).tag("claro")
+                    Text(L("Oscuro")).tag("oscuro")
                 }
+                Picker(L("Idioma"), selection: $language) {
+                    Text(L("Del sistema")).tag("")
+                    Text("Español").tag("es")
+                    Text("English").tag("en")
+                }
+                Button(L("Buscar actualizaciones…")) { Updates.check(model, asked: true) }
             } label: {
-                Label("Configuración", systemImage: "gearshape")
+                Label(L("Configuración"), systemImage: "gearshape")
             }
             .fixedSize()
             Spacer(minLength: 0)
@@ -92,7 +99,7 @@ struct ContentView: View {
                     } else if let tab = model.current {
                         QueryView(tab: tab).id(tab.id)
                     } else {
-                        Text("No hay ventanas abiertas. Doble clic en una base o «Nueva consulta».")
+                        Text(L("No hay ventanas abiertas. Doble clic en una base o «Nueva consulta»."))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -122,6 +129,10 @@ struct ContentView: View {
         .sheet(item: $model.databaseRequest) { DatabaseSheet(request: $0) }
         .sheet(item: $model.loading) { LoadSheet(target: $0) }
         .sheet(item: $model.granting) { GrantsSheet(target: $0) }
+        .onChange(of: language) { _, choice in
+            LanguageChoice.save(choice)
+            model.status = L("El idioma cambia al volver a abrir SQLManager.")
+        }
         .preferredColorScheme(theme == "claro" ? .light : theme == "oscuro" ? .dark : nil)
     }
 }
@@ -162,13 +173,13 @@ struct TabButton: View {
         .onTapGesture(count: 2) { name = tab.title; renaming = true }
         .onTapGesture { model.selected = tab.id }
         .contextMenu {
-            Button("Cambiar nombre…") { name = tab.title; renaming = true }
-            Button("Cerrar") { model.close(tab) }
+            Button(L("Cambiar nombre…")) { name = tab.title; renaming = true }
+            Button(L("Cerrar")) { model.close(tab) }
         }
-        .alert("Nombre de la pestaña", isPresented: $renaming) {
-            TextField("Nombre", text: $name)
-            Button("Guardar") { if !name.isEmpty { tab.title = name; model.save() } }
-            Button("Cancelar", role: .cancel) {}
+        .alert(L("Nombre de la pestaña"), isPresented: $renaming) {
+            TextField(L("Nombre"), text: $name)
+            Button(L("Guardar")) { if !name.isEmpty { tab.title = name; model.save() } }
+            Button(L("Cancelar"), role: .cancel) {}
         }
     }
 }
@@ -198,7 +209,7 @@ struct WindowBar: View {
                         if let conn {
                             Button { model.closeQueries(conn) } label: { Image(systemName: "xmark").font(.caption2) }
                                 .buttonStyle(.plain)
-                                .help("Cerrar ventana")
+                                .help(L("Cerrar ventana"))
                         }
                     }
                     .contentShape(Rectangle())
@@ -206,8 +217,8 @@ struct WindowBar: View {
                     .onTapGesture { model.showQueries(conn) }
                     .contextMenu {
                         if let conn {
-                            Button("Cerrar ventana") { model.closeQueries(conn) }
-                            Button("Desconectar la base (cierra todas sus ventanas)") { model.disconnect(conn) }
+                            Button(L("Cerrar ventana")) { model.closeQueries(conn) }
+                            Button(L("Desconectar la base (cierra todas sus ventanas)")) { model.disconnect(conn) }
                         }
                     }
                     .modifier(WindowChip(selected: model.activeWindow == nil && model.current?.conn == conn))

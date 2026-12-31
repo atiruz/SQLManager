@@ -16,7 +16,7 @@ final class ManagerWindow: InternalWindow {
 
     init(member: Int64) {
         self.member = member
-        super.init(title: "Administrador de registros")
+        super.init(title: L("Administrador de registros"))
     }
 }
 
@@ -29,7 +29,7 @@ struct PasswordRequest: Identifiable {
 extension Model {
     func openManager(_ member: Int64? = nil) {
         guard let member = member ?? marked ?? profiles.first?.id else {
-            status = "Todavía no hay ninguna conexión registrada"
+            status = L("Todavía no hay ninguna conexión registrada")
             return
         }
         if let open = windows.first(where: { $0 is ManagerWindow }) as? ManagerWindow {
@@ -85,7 +85,7 @@ extension Model {
             window.loading = false
             switch result {
             case let .success(databases): window.available = databases
-            case let .failure(error): window.message = "No se pudo leer el servidor: \(Self.text(error))"
+            case let .failure(error): window.message = L("No se pudo leer el servidor: {}", Self.text(error))
             }
             self.rebuild(window)
         }
@@ -104,7 +104,7 @@ extension Model {
         forget(removed)
         do {
             let done = try engine.applyRegistrations(template: template.id, rows: rows)
-            status = "Registradas: \(done.added) · quitadas: \(done.removed)"
+            status = L("Registradas: {} · quitadas: {}", done.added, done.removed)
         } catch { report(error) }
         reload()
         // Si se quitaron todas las anteriores, queda alguna alta o ninguna.
@@ -125,7 +125,7 @@ extension Model {
         forget(ids)
         do {
             for id in ids { try engine.deleteProfile(id: id) }
-            status = "Servidor quitado de la lista"
+            status = L("Servidor quitado de la lista")
             closeWindow(window)
         } catch { report(error) }
         reload()
@@ -155,28 +155,28 @@ struct ManagerPane: View {
                 Text(window.title).font(.headline)
                 if window.loading { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Cerrar ventana") { model.closeWindow(window) }
+                Button(L("Cerrar ventana")) { model.closeWindow(window) }
             }
-            Picker("Servidor", selection: Binding(
+            Picker(L("Servidor"), selection: Binding(
                 get: { groups.first { $0.ids.contains(window.member) }?.ids.first ?? window.member },
                 set: { model.choose(window, $0) })) {
                 ForEach(groups, id: \.ids) { Text($0.heading).tag($0.ids.first ?? 0) }
             }
             .frame(maxWidth: 520)
             HStack {
-                Button("Actualizar lista") { model.readServer(window) }.disabled(window.loading)
-                Button("Editar servidor…") { editing = true }.disabled(list.isEmpty)
-                Button("Quitar servidor…", role: .destructive) { confirmingRemove = true }.disabled(list.isEmpty)
+                Button(L("Actualizar lista")) { model.readServer(window) }.disabled(window.loading)
+                Button(L("Editar servidor…")) { editing = true }.disabled(list.isEmpty)
+                Button(L("Quitar servidor…"), role: .destructive) { confirmingRemove = true }.disabled(list.isEmpty)
             }
             if !window.message.isEmpty { Text(window.message).foregroundStyle(.orange).textSelection(.enabled) }
             HStack {
-                Button("Marcar todas") {
+                Button(L("Marcar todas")) {
                     for i in window.rows.indices where !missing(window.rows[i].database) { window.rows[i].checked = true }
                 }
-                Button("Desmarcar todas") {
+                Button(L("Desmarcar todas")) {
                     for i in window.rows.indices { window.rows[i].checked = false }
                 }
-                Button("Desmarcar inexistentes") {
+                Button(L("Desmarcar inexistentes")) {
                     for i in window.rows.indices where missing(window.rows[i].database) { window.rows[i].checked = false }
                 }
                 .disabled(!window.rows.contains { missing($0.database) })
@@ -185,22 +185,22 @@ struct ManagerPane: View {
                 ForEach(window.rows.indices, id: \.self) { i in row(i) }
             }
             HStack {
-                Button("Aplicar cambios") {
+                Button(L("Aplicar cambios")) {
                     if removed.isEmpty { model.applyRegistrations(window) } else { confirmingApply = true }
                 }
-                Text("Altas: \(added) · bajas: \(removed.count)").foregroundStyle(.secondary)
+                Text(L("Altas: {} · bajas: {}", added, removed.count)).foregroundStyle(.secondary)
             }
         }
         .padding()
-        .confirmationDialog(removed.count == 1 ? "¿Quitar de la lista 1 registro?" : "¿Quitar de la lista \(removed.count) registros?", isPresented: $confirmingApply) {
-            Button("Confirmar cambios", role: .destructive) { model.applyRegistrations(window) }
+        .confirmationDialog(removed.count == 1 ? L("¿Quitar de la lista 1 registro?") : L("¿Quitar de la lista {} registros?", removed.count), isPresented: $confirmingApply) {
+            Button(L("Confirmar cambios"), role: .destructive) { model.applyRegistrations(window) }
         } message: {
-            Text("\(removed.joined(separator: ", "))\nTambién se olvidan sus contraseñas guardadas. Las bases no se borran del servidor.")
+            Text(L("{}\nTambién se olvidan sus contraseñas guardadas. Las bases no se borran del servidor.", removed.joined(separator: ", ")))
         }
-        .confirmationDialog("¿Quitar el servidor y sus \(list.count) registros?", isPresented: $confirmingRemove) {
-            Button("Quitar \(list.count) registros", role: .destructive) { model.removeServer(window) }
+        .confirmationDialog(L("¿Quitar el servidor y sus {} registros?", list.count), isPresented: $confirmingRemove) {
+            Button(L("Quitar {} registros", list.count), role: .destructive) { model.removeServer(window) }
         } message: {
-            Text("También se olvidan sus contraseñas guardadas. Las bases no se borran del servidor.")
+            Text(L("También se olvidan sus contraseñas guardadas. Las bases no se borran del servidor."))
         }
         .sheet(isPresented: $editing) {
             if let template = model.reference(list) {
@@ -216,8 +216,8 @@ struct ManagerPane: View {
             set: { if window.rows.indices.contains(i) { window.rows[i].checked = $0 } })
         let database = window.rows.indices.contains(i) ? window.rows[i].database : ""
         return HStack(spacing: 10) {
-            Toggle("", isOn: checked).labelsHidden().help("Registrar")
-            Text(missing(database) ? "\(database) (ya no existe)" : database)
+            Toggle("", isOn: checked).labelsHidden().help(L("Registrar"))
+            Text(missing(database) ? L("{} (ya no existe)", database) : database)
                 .foregroundStyle(missing(database) ? Color.red : Color.primary)
                 .frame(width: 220, alignment: .leading)
                 .lineLimit(1)
@@ -247,25 +247,25 @@ private struct ServerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("Editar servidor").font(.headline)
-            Text("Solo lo que cambie se aplica a sus \(ids.count) bases registradas. Las contraseñas nuevas se guardan en el llavero.")
+            Text(L("Editar servidor")).font(.headline)
+            Text(L("Solo lo que cambie se aplica a sus {} bases registradas. Las contraseñas nuevas se guardan en el llavero.", ids.count))
                 .foregroundStyle(.secondary)
             Form {
-                TextField("Nombre del servidor", text: $after.hostAlias)
-                TextField("Servidor", text: $after.host)
-                TextField("Puerto", value: $after.port, format: .number.grouping(.never))
-                TextField("Usuario", text: $after.user)
-                SecureField("Contraseña nueva (vacía: no cambia)", text: $password)
+                TextField(L("Nombre del servidor"), text: $after.hostAlias)
+                TextField(L("Servidor"), text: $after.host)
+                TextField(L("Puerto"), value: $after.port, format: .number.grouping(.never))
+                TextField(L("Usuario"), text: $after.user)
+                SecureField(L("Contraseña nueva (vacía: no cambia)"), text: $password)
                 Picker("SSL", selection: $after.sslMode) {
                     ForEach(["disable", "prefer", "require", "verify-full"], id: \.self) { Text($0) }
                 }
-                TunnelFields(profile: $after, secret: $sshSecret, hint: "Contraseña o frase de la clave (vacía: no cambia)")
+                TunnelFields(profile: $after, secret: $sshSecret, hint: L("Contraseña o frase de la clave (vacía: no cambia)"))
             }
             if !error.isEmpty { Text(error).foregroundStyle(.red) }
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Guardar servidor") { save() }.disabled(after.host.isEmpty || after.user.isEmpty)
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Guardar servidor")) { save() }.disabled(after.host.isEmpty || after.user.isEmpty)
             }
         }
         .padding()
@@ -276,7 +276,7 @@ private struct ServerSheet: View {
         do {
             try model.engine.saveServer(ids: ids, before: before, after: after, password: password, sshSecret: sshSecret)
             model.reload()
-            model.status = "Servidor guardado. Las conexiones abiertas lo aplican al reconectar"
+            model.status = L("Servidor guardado. Las conexiones abiertas lo aplican al reconectar")
             model.choose(window, window.member)
             dismiss()
         } catch let failure { error = Model.text(failure) }
@@ -293,16 +293,16 @@ struct PasswordsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Contraseñas por servidor").font(.headline)
-            Text("Se guardan en el llavero. Las casillas vacías no cambian nada.").foregroundStyle(.secondary)
+            Text(L("Contraseñas por servidor")).font(.headline)
+            Text(L("Se guardan en el llavero. Las casillas vacías no cambian nada.")).foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(groups.indices, id: \.self) { i in
                         HStack {
                             Text(groups[i].label).lineLimit(1).help(groups[i].label)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(groups[i].ids.count == 1 ? "1 base" : "\(groups[i].ids.count) bases").foregroundStyle(.secondary)
-                            SecureField("Contraseña", text: $typed[i]).labelsHidden().frame(width: 200)
+                            Text(groups[i].ids.count == 1 ? L("1 base") : L("{} bases", groups[i].ids.count)).foregroundStyle(.secondary)
+                            SecureField(L("Contraseña"), text: $typed[i]).labelsHidden().frame(width: 200)
                         }
                     }
                 }
@@ -311,8 +311,8 @@ struct PasswordsSheet: View {
             if !error.isEmpty { Text(error).foregroundStyle(.red) }
             HStack {
                 Spacer()
-                Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Guardar") { save() }.disabled(typed.allSatisfy(\.isEmpty))
+                Button(L("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Guardar")) { save() }.disabled(typed.allSatisfy(\.isEmpty))
             }
         }
         .padding()
@@ -330,7 +330,7 @@ struct PasswordsSheet: View {
         let chosen = groups.indices.map { GroupPassword(ids: groups[$0].ids, password: typed[$0]) }
         do {
             let count = try model.engine.saveGroupPasswords(groups: chosen)
-            model.status = "Contraseña guardada en \(count) conexiones"
+            model.status = L("Contraseña guardada en {} conexiones", count)
             dismiss()
         } catch let failure { error = Model.text(failure) }
     }

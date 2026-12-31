@@ -1,5 +1,6 @@
 //! Túneles: SSH con el cliente OpenSSH del sistema, o a través de un proxy
 //! HTTP con el método `CONNECT`.
+use crate::i18n::{fill, tr};
 use super::store::Profile;
 use anyhow::{bail, Context, Result};
 use std::sync::{Arc, Mutex};
@@ -44,17 +45,17 @@ fn checked<'a>(label: &str, value: &'a str) -> Result<&'a str> {
     let v = value.trim();
     // Un valor que empiece por '-' se interpretaría como opción de ssh.
     if v.starts_with('-') || v.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        bail!("{label} no válido: {v}");
+        bail!("{}", fill(tr("{} no válido: {}"), &[&label, &v]));
     }
     Ok(v)
 }
 
 fn arguments(p: &Profile, local_port: u16, has_secret: bool) -> Result<Vec<String>> {
-    let server = checked("Servidor SSH", &p.ssh_host)?;
+    let server = checked(tr("Servidor SSH"), &p.ssh_host)?;
     if server.is_empty() {
-        bail!("Indique el servidor SSH");
+        bail!(tr("Indique el servidor SSH"));
     }
-    let target = checked("Servidor de base de datos", &p.host)?;
+    let target = checked(tr("Servidor de base de datos"), &p.host)?;
     let target = if target.contains(':') { format!("[{target}]") } else { target.to_string() };
     let mut args: Vec<String> = ["-N", "-T"].map(String::from).to_vec();
     let mut option = |o: &str| args.extend(["-o".to_string(), o.to_string()]);
@@ -73,17 +74,17 @@ fn arguments(p: &Profile, local_port: u16, has_secret: bool) -> Result<Vec<Strin
     }
     args.extend(["-L".into(), format!("127.0.0.1:{local_port}:{target}:{}", p.port)]);
     args.extend(["-p".into(), p.ssh_port.to_string()]);
-    let user = checked("Usuario SSH", &p.ssh_user)?;
+    let user = checked(tr("Usuario SSH"), &p.ssh_user)?;
     if !user.is_empty() {
         args.extend(["-l".into(), user.into()]);
     }
     if p.ssh_use_key {
         let key = p.ssh_key.trim();
         if key.is_empty() {
-            bail!("Indique el archivo de clave privada");
+            bail!(tr("Indique el archivo de clave privada"));
         }
         if key.to_ascii_lowercase().ends_with(".ppk") {
-            bail!("OpenSSH no lee claves .ppk. Conviértala con: puttygen clave.ppk -O private-openssh -o clave");
+            bail!(tr("OpenSSH no lee claves .ppk. Conviértala con: puttygen clave.ppk -O private-openssh -o clave"));
         }
         args.extend(["-i".into(), key.into()]);
     } else if has_secret {
@@ -113,11 +114,11 @@ pub async fn open(p: &Profile, secret: &str) -> Result<Arc<Tunnel>> {
         };
         cmd.env("SSH_ASKPASS", askpass).env("SSH_ASKPASS_REQUIRE", "force").env(ASKPASS_SECRET, secret);
     }
-    let mut child = cmd.spawn().context("No se pudo ejecutar ssh (instale el cliente OpenSSH)")?;
+    let mut child = cmd.spawn().context(tr("No se pudo ejecutar ssh (instale el cliente OpenSSH)"))?;
 
     // Se vacía stderr continuamente y se conserva el final para los errores.
     let log = Arc::new(Mutex::new(Vec::<u8>::new()));
-    let mut stderr = child.stderr.take().context("Sin salida de ssh")?;
+    let mut stderr = child.stderr.take().context(tr("Sin salida de ssh"))?;
     let sink = log.clone();
     let reader = tokio::spawn(async move {
         let mut chunk = [0u8; 1024];
@@ -134,10 +135,10 @@ pub async fn open(p: &Profile, secret: &str) -> Result<Arc<Tunnel>> {
         if child.try_wait()?.is_some() {
             let _ = tokio::time::timeout(Duration::from_secs(1), reader).await;
             let log = log.lock().unwrap_or_else(|e| e.into_inner());
-            let mut message = format!("El túnel SSH falló: {}", String::from_utf8_lossy(&log).trim());
+            let mut message = fill(tr("El túnel SSH falló: {}"), &[&String::from_utf8_lossy(&log).trim()]);
             if message.contains("Host key verification failed") {
-                message += "\nConéctese una vez con ssh desde la terminal para comprobar la clave, \
-                            o marque «Aceptar la clave de un servidor nuevo».";
+                message += tr("\nConéctese una vez con ssh desde la terminal para comprobar la clave, \
+                            o marque «Aceptar la clave de un servidor nuevo».");
             }
             bail!(message);
         }
@@ -149,7 +150,7 @@ pub async fn open(p: &Profile, secret: &str) -> Result<Arc<Tunnel>> {
             continue;
         }
         if start.elapsed() > Duration::from_secs(20) {
-            bail!("El túnel SSH no respondió a tiempo");
+            bail!(tr("El túnel SSH no respondió a tiempo"));
         }
         tokio::time::sleep(Duration::from_millis(150)).await;
     }
@@ -172,7 +173,7 @@ async fn through_proxy(proxy: (String, u16), target: String, authorization: Opti
     let task = async {
         let mut stream = TcpStream::connect((proxy.0.as_str(), proxy.1))
             .await
-            .with_context(|| format!("No se pudo conectar con el proxy {}:{}", proxy.0, proxy.1))?;
+            .with_context(|| fill(tr("No se pudo conectar con el proxy {}:{}"), &[&proxy.0, &proxy.1]))?;
         let mut request = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
         if let Some(credentials) = authorization {
             request += &format!("Proxy-Authorization: Basic {credentials}\r\n");
@@ -183,27 +184,27 @@ async fn through_proxy(proxy: (String, u16), target: String, authorization: Opti
         let mut reply = Vec::new();
         while !reply.ends_with(b"\r\n\r\n") {
             if reply.len() > 8192 {
-                bail!("Respuesta demasiado larga del proxy");
+                bail!(tr("Respuesta demasiado larga del proxy"));
             }
-            reply.push(stream.read_u8().await.context("El proxy cerró la conexión")?);
+            reply.push(stream.read_u8().await.context(tr("El proxy cerró la conexión"))?);
         }
         let reply = String::from_utf8_lossy(&reply);
         let status = reply.lines().next().unwrap_or_default();
         match status.split_whitespace().nth(1) {
             Some("200") => Ok(stream),
-            Some("407") => bail!("El proxy rechazó el usuario o la contraseña"),
-            _ => bail!("El proxy no abrió la conexión: {status}"),
+            Some("407") => bail!(tr("El proxy rechazó el usuario o la contraseña")),
+            _ => bail!("{}", fill(tr("El proxy no abrió la conexión: {}"), &[&status])),
         }
     };
-    tokio::time::timeout(Duration::from_secs(15), task).await.context("El proxy no respondió a tiempo")?
+    tokio::time::timeout(Duration::from_secs(15), task).await.context(tr("El proxy no respondió a tiempo"))?
 }
 
 async fn open_proxy(p: &Profile, secret: &str) -> Result<Arc<Tunnel>> {
-    let host = checked("Servidor proxy", &p.ssh_host)?.to_string();
+    let host = checked(tr("Servidor proxy"), &p.ssh_host)?.to_string();
     if host.is_empty() {
-        bail!("Indique el servidor proxy");
+        bail!(tr("Indique el servidor proxy"));
     }
-    let target = checked("Servidor de base de datos", &p.host)?;
+    let target = checked(tr("Servidor de base de datos"), &p.host)?;
     let target = if target.contains(':') { format!("[{target}]:{}", p.port) } else { format!("{target}:{}", p.port) };
     let user = p.ssh_user.trim();
     let authorization = (!user.is_empty()).then(|| base64(format!("{user}:{secret}").as_bytes()));

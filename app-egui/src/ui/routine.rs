@@ -1,5 +1,6 @@
 //! Sección «Código» de una función: se edita, se compila para comprobarla y se
 //! guarda al confirmar.
+use crate::core::i18n::{fill, tr};
 use super::icons::{self, Glyph};
 use super::{code, App};
 use crate::core::{
@@ -85,7 +86,7 @@ impl App {
             match result {
                 Err(failure) => {
                     edit.error = match failure.line {
-                        Some(line) => format!("Línea {line}: {}", failure.message),
+                        Some(line) => fill(tr("Línea {}: {}"), &[&line, &failure.message]),
                         None => failure.message,
                     };
                     if let Some(line) = failure.line.filter(|_| edit.text == text) {
@@ -93,18 +94,18 @@ impl App {
                         edit.popup.show_selection(from, to);
                         edit.selection = (from, to);
                     }
-                    app.status = "No compiló".into();
+                    app.status = tr("No compiló").into();
                 }
                 Ok(done) if !commit => edit.checked = Some((text, done)),
                 Ok(done) => {
                     edit.notice = if done.another {
-                        "Compilada. Como cambió el nombre o los argumentos, se creó otra función; esta sigue igual.".into()
+                        tr("Compilada. Como cambió el nombre o los argumentos, se creó otra función; esta sigue igual.").into()
                     } else {
-                        "Compilada y guardada.".into()
+                        tr("Compilada y guardada.").into()
                     };
                     // Se vuelve a leer como la dejó el servidor.
                     edit.original = edit.text.clone();
-                    app.status = "Función compilada".into();
+                    app.status = tr("Función compilada").into();
                     app.load_object(tab);
                     if done.another {
                         app.load_schemas(conn);
@@ -129,28 +130,28 @@ impl App {
         edit.follow(&d.ddl);
         let (mut compile, mut confirm, mut open) = (shortcut, false, None);
         ui.horizontal_wrapped(|ui| {
-            compile |= icons::enabled(ui, ready && !edit.busy, Glyph::Bolt, "Compilar")
-                .on_hover_text("Comprueba la sintaxis sin guardar (F9 o ⌘/Ctrl+F9)")
+            compile |= icons::enabled(ui, ready && !edit.busy, Glyph::Bolt, tr("Compilar"))
+                .on_hover_text(tr("Comprueba la sintaxis sin guardar (F9 o ⌘/Ctrl+F9)"))
                 .clicked();
-            if ui.add_enabled(edit.dirty() && !edit.busy, egui::Button::new("Descartar cambios")).clicked() {
+            if ui.add_enabled(edit.dirty() && !edit.busy, egui::Button::new(tr("Descartar cambios"))).clicked() {
                 edit.original.clear();
                 edit.follow(&d.ddl);
                 edit.error.clear();
             }
-            if ui.button("Copiar").clicked() {
+            if ui.button(tr("Copiar")).clicked() {
                 ui.ctx().copy_text(edit.text.clone());
             }
             if edit.busy {
                 ui.spinner();
             }
             if edit.dirty() {
-                ui.colored_label(ui.visuals().warn_fg_color, "Cambios sin compilar");
+                ui.colored_label(ui.visuals().warn_fg_color, tr("Cambios sin compilar"));
             }
         });
         if edit.dirty() && edit.original != d.ddl {
             ui.colored_label(
                 ui.visuals().warn_fg_color,
-                "La función cambió en el servidor. Copie sus cambios, descártelos y vuelva a aplicarlos.",
+                tr("La función cambió en el servidor. Copie sus cambios, descártelos y vuelva a aplicarlos."),
             );
         }
         if !edit.notice.is_empty() {
@@ -167,17 +168,17 @@ impl App {
 
         let mut close = false;
         if let Some((text, done)) = &edit.checked {
-            egui::Window::new("Compilar función")
+            egui::Window::new(tr("Compilar función"))
                 .id(egui::Id::new("compile-review"))
                 .collapsible(false)
                 .default_size([640.0, 420.0])
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ui.ctx(), |ui| {
-                    ui.strong("✔ La sintaxis es correcta. Todavía no se ha guardado nada.");
+                    ui.strong(tr("✔ La sintaxis es correcta. Todavía no se ha guardado nada."));
                     if done.another {
                         ui.colored_label(
                             ui.visuals().warn_fg_color,
-                            "Cambió el nombre o los argumentos: se creará otra función y la original se conserva.",
+                            tr("Cambió el nombre o los argumentos: se creará otra función y la original se conserva."),
                         );
                     }
                     for notice in &done.notices {
@@ -189,8 +190,8 @@ impl App {
                     });
                     ui.separator();
                     ui.horizontal(|ui| {
-                        confirm = ui.button("Confirmar y guardar").clicked();
-                        close = ui.button("Cancelar").clicked();
+                        confirm = ui.button(tr("Confirmar y guardar")).clicked();
+                        close = ui.button(tr("Cancelar")).clicked();
                     });
                 });
         }

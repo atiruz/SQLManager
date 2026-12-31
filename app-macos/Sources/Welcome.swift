@@ -7,13 +7,13 @@ struct WelcomeView: View {
     @State private var recent: [Profile] = []
 
     private let shortcuts = [
-        ("Doble clic", "Conectar la base marcada en el árbol"),
-        ("F9  ·  ⌘↩", "Ejecutar la consulta o solo lo seleccionado"),
-        ("⌘N", "Nueva consulta"),
-        ("Ctrl+Espacio", "Listar los objetos de la base"),
-        ("⇧⌘F", "Formatear el SQL"),
-        ("⌘F", "Buscar y reemplazar"),
-        ("⌘Y", "Historial"),
+        (L("Doble clic"), L("Conectar la base marcada en el árbol")),
+        ("F9  ·  ⌘↩", L("Ejecutar la consulta o solo lo seleccionado")),
+        ("⌘N", L("Nueva consulta")),
+        (L("Ctrl+Espacio"), L("Listar columnas u objetos de la base")),
+        ("⇧⌘F", L("Formatear el SQL")),
+        ("⌘F", L("Buscar y reemplazar")),
+        ("⌘Y", L("Historial")),
     ]
 
     var body: some View {
@@ -22,22 +22,22 @@ struct WelcomeView: View {
                 VStack(spacing: 6) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
                     Text("SQLManager").font(.system(size: 30, weight: .semibold))
-                    Text("Consultas, datos y análisis para PostgreSQL")
-                    Text("Versión 1.0 · rev. \(revision()) · servidores PostgreSQL 10 o posteriores").foregroundStyle(.secondary).font(.callout)
+                    Text(L("Consultas, datos y análisis para PostgreSQL"))
+                    Text(L("Versión 1.1 · rev. {} · servidores PostgreSQL 10 o posteriores", revision())).foregroundStyle(.secondary).font(.callout)
                 }
                 .frame(maxWidth: .infinity)
                 HStack {
-                    Button { model.editing = .init(profile: newProfile()) } label: { Label("Registrar base o servidor", systemImage: "plus") }
+                    Button { model.editing = .init(profile: newProfile()) } label: { Label(L("Registrar base o servidor"), systemImage: "plus") }
                         .buttonStyle(.borderedProminent)
-                    Button { model.showHistory = true } label: { Label("Historial", systemImage: "clock") }
+                    Button { model.showHistory = true } label: { Label(L("Historial"), systemImage: "clock") }
                 }
                 .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Últimas conexiones").font(.headline)
+                    Text(L("Últimas conexiones")).font(.headline)
                     if recent.isEmpty {
                         Text(model.profiles.isEmpty
-                             ? "Todavía no hay conexiones. Registre una base o un servidor para empezar."
-                             : "Aún no se ha conectado a ninguna base. Elija una en el árbol con doble clic.")
+                             ? L("Todavía no hay conexiones. Registre una base o un servidor para empezar.")
+                             : L("Aún no se ha conectado a ninguna base. Elija una en el árbol con doble clic."))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(recent, id: \.id) { p in
@@ -48,12 +48,12 @@ struct WelcomeView: View {
                             Text(p.user)
                                 .foregroundStyle(.secondary).lineLimit(1)
                             Spacer()
-                            Button { model.connect(p.id) } label: { Label("Conectar", systemImage: "play.fill") }
+                            Button { model.connect(p.id) } label: { Label(L("Conectar"), systemImage: "play.fill") }
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Para sacarle partido").font(.headline)
+                    Text(L("Para sacarle partido")).font(.headline)
                     Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
                         ForEach(shortcuts, id: \.0) { keys, what in
                             GridRow {
@@ -63,7 +63,7 @@ struct WelcomeView: View {
                         }
                     }
                 }
-                Text("Las contraseñas se guardan en el llavero del sistema; las conexiones y el historial, en este equipo.")
+                Text(L("Las contraseñas se guardan en el llavero del sistema; las conexiones y el historial, en este equipo."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             .padding(28)

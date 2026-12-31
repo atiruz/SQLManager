@@ -1,4 +1,5 @@
 //! Asistente para registrar una base de datos o varias de un mismo servidor.
+use crate::core::i18n::{fill, tr};
 use crate::core::store::address;
 use super::{connections::Secrets, forms, App};
 use crate::core::{catalog, db::Session, store::Profile};
@@ -115,7 +116,7 @@ impl App {
         }
         self.reload_profiles();
         if saved == w.chosen.len() {
-            self.status = format!("Conexiones registradas: {saved}");
+            self.status = fill(tr("Conexiones registradas: {}"), &[&saved]);
         }
         for id in std::mem::take(&mut self.pending_connect) {
             self.connect(id);
@@ -125,7 +126,7 @@ impl App {
     pub(super) fn wizard_ui(&mut self, ctx: &egui::Context) {
         let Some(w) = &mut self.wizard else { return };
         let (mut open, mut next, mut finish, mut cancel) = (true, false, false, false);
-        egui::Window::new("Registrar bases de datos")
+        egui::Window::new(tr("Registrar bases de datos"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -142,25 +143,25 @@ impl App {
                 }
                 ui.separator();
                 ui.horizontal(|ui| ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    cancel = ui.button("Cancelar").clicked();
+                    cancel = ui.button(tr("Cancelar")).clicked();
                     match w.step {
                         Step::Server => {
                             let ready = !w.busy
                                 && !w.server.host.trim().is_empty()
                                 && !w.server.user.trim().is_empty()
                                 && !w.server.database.trim().is_empty();
-                            next = ui.add_enabled(ready, egui::Button::new("Siguiente >")).clicked();
+                            next = ui.add_enabled(ready, egui::Button::new(tr("Siguiente >"))).clicked();
                         }
                         Step::Select => {
                             let picked: Vec<String> =
                                 w.available.iter().filter(|d| d.selected).map(|d| d.name.clone()).collect();
-                            if ui.add_enabled(!picked.is_empty(), egui::Button::new("Siguiente >")).clicked() {
+                            if ui.add_enabled(!picked.is_empty(), egui::Button::new(tr("Siguiente >"))).clicked() {
                                 w.confirm(picked);
                             }
                         }
-                        Step::Confirm => finish = ui.button("Finalizar").clicked(),
+                        Step::Confirm => finish = ui.button(tr("Finalizar")).clicked(),
                     }
-                    if w.step != Step::Server && ui.button("< Atrás").clicked() {
+                    if w.step != Step::Server && ui.button(tr("< Atrás")).clicked() {
                         w.step = if w.step == Step::Confirm && !w.single { Step::Select } else { Step::Server };
                     }
                     if w.busy {
@@ -179,49 +180,49 @@ impl App {
 }
 
 fn server_step(ui: &mut egui::Ui, w: &mut Wizard, profiles: &[Profile]) {
-    ui.label("Indique los datos del servidor. Se usarán para todas las bases que registre.");
+    ui.label(tr("Indique los datos del servidor. Se usarán para todas las bases que registre."));
     ui.add_space(6.0);
     ui.add_enabled_ui(!w.busy, |ui| {
         egui::Grid::new("wizard-server").num_columns(2).show(ui, |ui| {
-            ui.label("Servidor");
+            ui.label(tr("Servidor"));
             ui.horizontal(|ui| {
                 ui.text_edit_singleline(&mut w.server.host);
-                ui.label("Puerto");
+                ui.label(tr("Puerto"));
                 ui.add(egui::DragValue::new(&mut w.server.port).range(1..=65535));
             });
             ui.end_row();
-            ui.label("Usuario");
+            ui.label(tr("Usuario"));
             ui.text_edit_singleline(&mut w.server.user);
             ui.end_row();
-            ui.label("Contraseña");
+            ui.label(tr("Contraseña"));
             ui.add(egui::TextEdit::singleline(&mut w.secrets.database).password(true));
             ui.end_row();
             ui.label("SSL");
             forms::ssl_mode(ui, &mut w.server.ssl_mode);
             ui.end_row();
-            ui.label(if w.single { "Base de datos" } else { "Base inicial" });
+            ui.label(if w.single { tr("Base de datos") } else { tr("Base inicial") });
             ui.text_edit_singleline(&mut w.server.database)
-                .on_hover_text("Base a la que conectar; con varias, solo se usa para leer la lista");
+                .on_hover_text(tr("Base a la que conectar; con varias, solo se usa para leer la lista"));
             ui.end_row();
         });
-        ui.checkbox(&mut w.remember, "Guardar contraseñas en el llavero");
-        ui.checkbox(&mut w.single, "Registrar una sola base de datos");
-        egui::CollapsingHeader::new("Túnel SSH")
+        ui.checkbox(&mut w.remember, tr("Guardar contraseñas en el llavero"));
+        ui.checkbox(&mut w.single, tr("Registrar una sola base de datos"));
+        egui::CollapsingHeader::new(tr("Túnel SSH"))
             .default_open(w.server.ssh_enabled)
             .show(ui, |ui| forms::ssh(ui, &mut w.server, &mut w.secrets.ssh, profiles));
     });
 }
 
 fn select_step(ui: &mut egui::Ui, w: &mut Wizard) {
-    ui.label(format!("Bases de datos de {}", address(&w.server.host, w.server.port)));
+    ui.label(fill(tr("Bases de datos de {}"), &[&address(&w.server.host, w.server.port)]));
     ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut w.filter).hint_text("Filtrar"));
+        ui.add(egui::TextEdit::singleline(&mut w.filter).hint_text(tr("Filtrar")));
         let filter = w.filter.to_lowercase();
         let visible = |d: &Database| !d.registered && d.name.to_lowercase().contains(&filter);
-        if ui.button("Todo el servidor").on_hover_text("Marca todas las que se ven").clicked() {
+        if ui.button(tr("Todo el servidor")).on_hover_text(tr("Marca todas las que se ven")).clicked() {
             w.available.iter_mut().filter(|d| visible(d)).for_each(|d| d.selected = true);
         }
-        if ui.button("Ninguna").clicked() {
+        if ui.button(tr("Ninguna")).clicked() {
             w.available.iter_mut().for_each(|d| d.selected = false);
         }
     });
@@ -229,22 +230,22 @@ fn select_step(ui: &mut egui::Ui, w: &mut Wizard) {
     egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
         for d in w.available.iter_mut().filter(|d| d.name.to_lowercase().contains(&filter)) {
             if d.registered {
-                ui.add_enabled(false, egui::Checkbox::new(&mut true, format!("{} (ya registrada)", d.name)));
+                ui.add_enabled(false, egui::Checkbox::new(&mut true, fill(tr("{} (ya registrada)"), &[&d.name])));
             } else {
                 ui.checkbox(&mut d.selected, &d.name);
             }
         }
     });
-    ui.weak(format!("Seleccionadas: {}", w.available.iter().filter(|d| d.selected).count()));
+    ui.weak(fill(tr("Seleccionadas: {}"), &[&w.available.iter().filter(|d| d.selected).count()]));
 }
 
 fn confirm_step(ui: &mut egui::Ui, w: &mut Wizard) {
-    ui.label("Se registrarán estas bases:");
+    ui.label(tr("Se registrarán estas bases:"));
     egui::ScrollArea::vertical().max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
         for database in &w.chosen {
             ui.label(database.as_str());
         }
     });
     ui.separator();
-    ui.checkbox(&mut w.server.show_system, "Mostrar objetos del sistema");
+    ui.checkbox(&mut w.server.show_system, tr("Mostrar objetos del sistema"));
 }

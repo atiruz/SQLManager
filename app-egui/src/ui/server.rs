@@ -1,4 +1,5 @@
 //! Actividad del servidor: sesiones, bloqueos y cómo detenerlas.
+use crate::core::i18n::{fill, tr};
 use super::{
     script::{After, Script},
     App,
@@ -52,15 +53,15 @@ impl App {
         }
         let Some(a) = &mut self.activity else { return };
         let (mut open, mut refresh, mut stop) = (true, false, None);
-        egui::Window::new("Actividad del servidor").open(&mut open).default_size([900.0, 400.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Actividad del servidor")).open(&mut open).default_size([900.0, 400.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                refresh = ui.button("Actualizar").clicked();
-                ui.checkbox(&mut a.only_blocked, "Solo bloqueadas");
+                refresh = ui.button(tr("Actualizar")).clicked();
+                ui.checkbox(&mut a.only_blocked, tr("Solo bloqueadas"));
                 let chosen = a.selected.is_some();
-                if ui.add_enabled(chosen, egui::Button::new("Cancelar consulta…")).clicked() {
+                if ui.add_enabled(chosen, egui::Button::new(tr("Cancelar consulta…"))).clicked() {
                     stop = a.selected.clone().map(|pid| ("pg_cancel_backend", pid));
                 }
-                if ui.add_enabled(chosen, egui::Button::new("Terminar sesión…")).clicked() {
+                if ui.add_enabled(chosen, egui::Button::new(tr("Terminar sesión…"))).clicked() {
                     stop = a.selected.clone().map(|pid| ("pg_terminate_backend", pid));
                 }
             });
@@ -74,7 +75,7 @@ impl App {
                 .iter()
                 .filter(|r| !a.only_blocked || blocked.is_some_and(|i| r[i].as_deref().is_some_and(|v| !v.is_empty())))
                 .collect();
-            ui.weak(format!("{} sesiones", rows.len()));
+            ui.weak(fill(tr("{} sesiones"), &[&rows.len()]));
             if a.result.columns.is_empty() {
                 return;
             }
@@ -114,11 +115,11 @@ impl App {
             // El pid viene del servidor, pero solo se admite como número.
             if let Ok(pid) = pid.parse::<i32>() {
                 let statement = format!("SELECT pg_catalog.{function}({pid})");
-                let mut script = Script::new(conn, "Detener sesión", vec![statement], After::Activity);
+                let mut script = Script::new(conn, tr("Detener sesión"), vec![statement], After::Activity);
                 script.warning = Some(if function == "pg_terminate_backend" {
-                    "Se cerrará esa sesión y se revertirá su transacción.".into()
+                    tr("Se cerrará esa sesión y se revertirá su transacción.").into()
                 } else {
-                    "Se cancelará la consulta que está ejecutando.".into()
+                    tr("Se cancelará la consulta que está ejecutando.").into()
                 });
                 self.review(script);
             }

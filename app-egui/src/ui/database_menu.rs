@@ -1,4 +1,5 @@
 //! Menú «Base de datos»: registro, conexión, creación y borrado de bases.
+use crate::core::i18n::{fill, tr};
 use crate::core::admin::TEMPLATES;
 use super::icons::{self, Glyph};
 use super::{
@@ -58,7 +59,7 @@ impl App {
         let linked = current.as_ref().is_some_and(|p| self.links.contains_key(&p.id));
         let ready = current.as_ref().is_some_and(|p| self.session(p.id).is_some());
         let mut chosen = None;
-        let menu = ui.menu_button(icons::padded("Base de datos"), |ui| {
+        let menu = ui.menu_button(icons::padded(tr("Base de datos")), |ui| {
             ui.set_min_width(300.0);
             let mut item = |ui: &mut egui::Ui, enabled: bool, text: &str, key: Option<KeyboardShortcut>, c: Command| {
                 let mut button = egui::Button::new(text);
@@ -70,41 +71,41 @@ impl App {
                     ui.close_menu();
                 }
             };
-            item(ui, true, "Registrar base de datos…", Some(REGISTER), Command::Register);
-            item(ui, some, "Información del registro…", None, Command::Info);
-            item(ui, some, "Quitar registro de la base", Some(UNREGISTER), Command::Unregister);
-            item(ui, some, "Quitar servidor", None, Command::RemoveServer);
-            item(ui, !self.profiles.is_empty(), "Administrador de registros", None, Command::Manage);
+            item(ui, true, tr("Registrar base de datos…"), Some(REGISTER), Command::Register);
+            item(ui, some, tr("Información del registro…"), None, Command::Info);
+            item(ui, some, tr("Quitar registro de la base"), Some(UNREGISTER), Command::Unregister);
+            item(ui, some, tr("Quitar servidor"), None, Command::RemoveServer);
+            item(ui, !self.profiles.is_empty(), tr("Administrador de registros"), None, Command::Manage);
             ui.separator();
-            item(ui, some && !linked, "Conectar a la base", Some(CONNECT), Command::Connect);
-            item(ui, linked, "Desconectar de la base", Some(DISCONNECT), Command::Disconnect);
-            item(ui, !self.links.is_empty(), "Desconectar todas", None, Command::DisconnectAll);
+            item(ui, some && !linked, tr("Conectar a la base"), Some(CONNECT), Command::Connect);
+            item(ui, linked, tr("Desconectar de la base"), Some(DISCONNECT), Command::Disconnect);
+            item(ui, !self.links.is_empty(), tr("Desconectar todas"), None, Command::DisconnectAll);
             ui.separator();
-            item(ui, some, "Crear base de datos…", None, Command::Create);
-            item(ui, some, "Eliminar base de datos…", None, Command::Drop);
+            item(ui, some, tr("Crear base de datos…"), None, Command::Create);
+            item(ui, some, tr("Eliminar base de datos…"), None, Command::Drop);
             ui.separator();
             ui.add_enabled_ui(ready, |ui| {
-                ui.menu_button("Nuevo objeto", |ui| {
-                    if ui.button("Tabla (formulario)…").clicked() {
+                ui.menu_button(tr("Nuevo objeto"), |ui| {
+                    if ui.button(tr("Tabla (formulario)…")).clicked() {
                         chosen = Some(Command::NewTable);
                         ui.close_menu();
                     }
                     ui.separator();
                     for (i, (name, _)) in TEMPLATES.iter().enumerate() {
-                        if ui.button(*name).clicked() {
+                        if ui.button(tr(name)).clicked() {
                             chosen = Some(Command::New(i));
                             ui.close_menu();
                         }
                     }
                 })
                 .response
-                .on_disabled_hover_text("Conecte una base de datos");
+                .on_disabled_hover_text(tr("Conecte una base de datos"));
                 ui.separator();
                 for (text, command) in [
-                    ("Usuarios y grupos…", Command::Roles),
-                    ("Actividad y bloqueos…", Command::Activity),
-                    ("Analizar estadísticas (ANALYZE)…", Command::Maintain("ANALYZE")),
-                    ("Limpiar y analizar (VACUUM)…", Command::Maintain("VACUUM (ANALYZE)")),
+                    (tr("Usuarios y grupos…"), Command::Roles),
+                    (tr("Actividad y bloqueos…"), Command::Activity),
+                    (tr("Analizar estadísticas (ANALYZE)…"), Command::Maintain("ANALYZE")),
+                    (tr("Limpiar y analizar (VACUUM)…"), Command::Maintain("VACUUM (ANALYZE)")),
                 ] {
                     if ui.button(text).clicked() {
                         chosen = Some(command);
@@ -158,13 +159,13 @@ impl App {
             Command::Drop => self.prompt = Some(Prompt::Drop { profile: p, typed: String::new() }),
             Command::New(i) => {
                 let (name, text) = TEMPLATES[i];
-                self.editor.open(name.to_string(), text.to_string(), Some(p.id));
+                self.editor.open(tr(name).to_string(), text.to_string(), Some(p.id));
             }
             Command::NewTable => self.new_table(p.id),
             Command::Activity => self.open_activity(p.id),
             Command::Roles => self.open_roles(p.id),
             Command::Maintain(statement) => {
-                let mut script = Script::new(p.id, "Mantenimiento de la base", vec![statement.into()], After::Schema);
+                let mut script = Script::new(p.id, tr("Mantenimiento de la base"), vec![statement.into()], After::Schema);
                 script.transactional = false;
                 self.review(script);
             }
@@ -177,7 +178,7 @@ impl App {
         let secrets = self.secrets(via.id);
         let Some(secrets) = self.report(secrets) else { return };
         self.working = true;
-        self.status = "Ejecutando en el servidor…".into();
+        self.status = tr("Ejecutando en el servidor…").into();
         let (connection, database) = (via.name.clone(), via.database.clone());
         let text = statement.clone();
         self.spawn(
@@ -208,7 +209,7 @@ impl App {
         let statement = format!("CREATE DATABASE {}", sql::ident(&name));
         let template = profile.clone();
         self.run_on_server(profile, statement, move |app| {
-            app.status = format!("Base de datos «{name}» creada");
+            app.status = fill(tr("Base de datos «{}» creada"), &[&name]);
             if !register {
                 return;
             }
@@ -245,17 +246,17 @@ impl App {
             for id in registered {
                 app.unregister(id);
             }
-            app.status = format!("Base de datos «{database}» eliminada");
+            app.status = fill(tr("Base de datos «{}» eliminada"), &[&database]);
         });
     }
 
     pub(super) fn prompt_ui(&mut self, ctx: &egui::Context) {
         let Some(mut prompt) = self.prompt.take() else { return };
         let title = match &prompt {
-            Prompt::Unregister(_) => "Quitar registro",
-            Prompt::RemoveServer(_) => "Quitar servidor",
-            Prompt::Create { .. } => "Crear base de datos",
-            Prompt::Drop { .. } => "Eliminar base de datos",
+            Prompt::Unregister(_) => tr("Quitar registro"),
+            Prompt::RemoveServer(_) => tr("Quitar servidor"),
+            Prompt::Create { .. } => tr("Crear base de datos"),
+            Prompt::Drop { .. } => tr("Eliminar base de datos"),
         };
         let server = |app: &App, key: &ServerKey| {
             let list: Vec<Profile> = app.profiles.iter().filter(|p| &p.server_key() == key).cloned().collect();
@@ -271,50 +272,46 @@ impl App {
                 ui.set_width(440.0);
                 let (action, ready) = match &mut prompt {
                     Prompt::Unregister(p) => {
-                        ui.label(format!("¿Quitar «{}» de la lista y sus contraseñas guardadas?", p.name));
-                        ui.weak("La base de datos no se borra del servidor.");
-                        ("Quitar", true)
+                        ui.label(fill(tr("¿Quitar «{}» de la lista y sus contraseñas guardadas?"), &[&p.name]));
+                        ui.weak(tr("La base de datos no se borra del servidor."));
+                        (tr("Quitar"), true)
                     }
                     Prompt::RemoveServer(key) => {
                         let (heading, list) = server(self, key);
-                        ui.label(format!("¿Quitar de la lista {heading} y sus {} registros?", list.len()));
-                        ui.weak("Las bases de datos no se borran del servidor.");
-                        ("Quitar", true)
+                        ui.label(fill(tr("¿Quitar de la lista {} y sus {} registros?"), &[&heading, &list.len()]));
+                        ui.weak(tr("Las bases de datos no se borran del servidor."));
+                        (tr("Quitar"), true)
                     }
                     Prompt::Create { profile, name, register } => {
-                        ui.label(format!("Servidor: {}", server(self, &profile.server_key()).0));
+                        ui.label(fill(tr("Servidor: {}"), &[&server(self, &profile.server_key()).0]));
                         ui.horizontal(|ui| {
-                            ui.label("Nombre");
+                            ui.label(tr("Nombre"));
                             ui.text_edit_singleline(name);
                         });
-                        ui.checkbox(register, "Registrarla y conectar");
-                        ("Crear", !name.trim().is_empty())
+                        ui.checkbox(register, tr("Registrarla y conectar"));
+                        (tr("Crear"), !name.trim().is_empty())
                     }
                     Prompt::Drop { profile, typed } => {
                         ui.colored_label(
                             ui.visuals().error_fg_color,
-                            format!(
-                                "Se borrará «{}» de {} con todos sus datos. No se puede deshacer.",
-                                profile.database,
-                                server(self, &profile.server_key()).0
-                            ),
+                            fill(tr("Se borrará «{}» de {} con todos sus datos. No se puede deshacer."), &[&profile.database, &server(self, &profile.server_key()).0]),
                         );
-                        ui.label("Escriba el nombre de la base para confirmar:");
+                        ui.label(tr("Escriba el nombre de la base para confirmar:"));
                         ui.text_edit_singleline(typed);
-                        ("Eliminar definitivamente", *typed == profile.database)
+                        (tr("Eliminar definitivamente"), *typed == profile.database)
                     }
                 };
                 ui.separator();
                 ui.horizontal(|ui| {
                     accept = ui.add_enabled(ready && !self.working, egui::Button::new(action)).clicked();
-                    cancel = ui.button("Cancelar").clicked();
+                    cancel = ui.button(tr("Cancelar")).clicked();
                 });
             });
         if accept {
             match prompt {
                 Prompt::Unregister(p) => {
                     if self.unregister(p.id) {
-                        self.status = "Registro eliminado".into();
+                        self.status = tr("Registro eliminado").into();
                     }
                 }
                 Prompt::RemoveServer(key) => {

@@ -69,7 +69,7 @@ final class GridModel: ObservableObject, Identifiable {
     /// Cambia orden, grupos o totales; no con una fila a medias.
     func reshape(_ change: () -> Void) {
         if isEditing {
-            message = "Confirme o cancele la fila en edición"
+            message = L("Confirme o cancele la fila en edición")
             return
         }
         change()
@@ -86,7 +86,7 @@ final class GridModel: ObservableObject, Identifiable {
         do {
             grid.rows[row] = try engine.reloadRow(id: conn, handle: grid.handle, row: grid.rows[row])
             revision += 1
-            message = "Fila recargada"
+            message = L("Fila recargada")
         } catch {
             message = Model.text(error)
         }
@@ -103,7 +103,7 @@ final class GridModel: ObservableObject, Identifiable {
     func set(_ row: Int, _ column: Int, _ value: String?) {
         guard column < grid.editable.count, grid.editable[column] else { return }
         if let other = editingRow, other != row {
-            message = "Confirme o cancele la fila en edición"
+            message = L("Confirme o cancele la fila en edición")
             revision += 1
             return
         }
@@ -163,7 +163,7 @@ final class GridModel: ObservableObject, Identifiable {
                 : try engine.updateRow(id: conn, handle: grid.handle, row: grid.rows[row], changes: cells)
             grid.rows[row] = saved
             finish()
-            message = "Fila guardada"
+            message = L("Fila guardada")
         } catch {
             message = Model.text(error)
         }
@@ -176,7 +176,7 @@ final class GridModel: ObservableObject, Identifiable {
             grid.rows.remove(at: row)
             selected = nil
             arrangeLines()
-            message = "Fila eliminada"
+            message = L("Fila eliminada")
         } catch {
             message = Model.text(error)
         }
@@ -190,7 +190,7 @@ final class GridModel: ObservableObject, Identifiable {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try engine.export(path: url.path, columns: grid.columns, rows: grid.rows, handle: grid.handle)
-            message = "Exportado a \(url.lastPathComponent)"
+            message = L("Exportado a {}", url.lastPathComponent)
         } catch {
             message = Model.text(error)
         }
@@ -206,38 +206,38 @@ struct ResultView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 if data.canEdit {
-                    Button { data.add() } label: { Label("Fila", systemImage: "plus") }.disabled(data.isEditing)
-                    Button { confirmingDelete = true } label: { Label("Eliminar", systemImage: "minus") }
+                    Button { data.add() } label: { Label(L("Fila"), systemImage: "plus") }.disabled(data.isEditing)
+                    Button { confirmingDelete = true } label: { Label(L("Eliminar"), systemImage: "minus") }
                         .disabled(data.selected == nil || data.isEditing)
-                    Button { data.reload(model.engine) } label: { Label("Recargar fila", systemImage: "arrow.clockwise") }
+                    Button { data.reload(model.engine) } label: { Label(L("Recargar fila"), systemImage: "arrow.clockwise") }
                         .disabled(data.selected == nil || data.isEditing)
                     Button("NULL") { data.setNull() }
                         .disabled(!data.canSetNull)
-                        .help("Deja en NULL la celda marcada")
+                        .help(L("Deja en NULL la celda marcada"))
                     if data.isEditing {
-                        Button { data.confirm(model.engine) } label: { Label("Confirmar fila", systemImage: "checkmark") }
+                        Button { data.confirm(model.engine) } label: { Label(L("Confirmar fila"), systemImage: "checkmark") }
                             .keyboardShortcut("s")
-                        Button { data.cancel() } label: { Label("Cancelar", systemImage: "xmark") }
+                        Button { data.cancel() } label: { Label(L("Cancelar"), systemImage: "xmark") }
                     }
                 } else if !data.grid.readOnly.isEmpty {
-                    Text("Solo lectura: \(data.grid.readOnly)").foregroundStyle(.secondary)
+                    Text(L("Solo lectura: {}", data.grid.readOnly)).foregroundStyle(.secondary)
                 }
-                Button { data.viewing = data.cell } label: { Label("Ver celda", systemImage: "eye") }
+                Button { data.viewing = data.cell } label: { Label(L("Ver celda"), systemImage: "eye") }
                     .disabled(data.cell == nil)
                 Text(data.message).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
-                Text("\(data.grid.rows.count) filas").foregroundStyle(.secondary)
-                Button { data.export(model.engine) } label: { Label("Exportar", systemImage: "square.and.arrow.up") }
+                Text(L("{} filas", data.grid.rows.count)).foregroundStyle(.secondary)
+                Button { data.export(model.engine) } label: { Label(L("Exportar"), systemImage: "square.and.arrow.up") }
             }
             .controlSize(.small)
             GroupBar(data: data)
             ResultTable(data: data, revision: data.revision)
             if !data.summary.isEmpty {
-                Text("Totales: \(data.summary)").font(.callout).textSelection(.enabled)
+                Text(L("Totales: {}", data.summary)).font(.callout).textSelection(.enabled)
             }
         }
-        .confirmationDialog("¿Eliminar la fila marcada en la base de datos?", isPresented: $confirmingDelete) {
-            Button("Eliminar fila", role: .destructive) { data.delete(model.engine) }
+        .confirmationDialog(L("¿Eliminar la fila marcada en la base de datos?"), isPresented: $confirmingDelete) {
+            Button(L("Eliminar fila"), role: .destructive) { data.delete(model.engine) }
         }
         .sheet(item: $data.viewing) { CellSheet(title: data.grid.columns[$0.column], value: $0.value) }
     }
@@ -251,7 +251,7 @@ struct GroupBar: View {
         HStack(spacing: 6) {
             Image(systemName: "rectangle.3.group")
             if data.groups.isEmpty {
-                Text("Arrastre aquí la cabecera de una columna para agrupar").foregroundStyle(.secondary)
+                Text(L("Arrastre aquí la cabecera de una columna para agrupar")).foregroundStyle(.secondary)
             } else {
                 ForEach(data.groups, id: \.self) { column in
                     Button { data.reshape { data.groups.removeAll { $0 == column } } } label: {
@@ -261,7 +261,7 @@ struct GroupBar: View {
                 Button { data.reshape { data.groupsDescending.toggle() } } label: {
                     Image(systemName: data.groupsDescending ? "arrow.down" : "arrow.up")
                 }
-                .help("Orden de los grupos")
+                .help(L("Orden de los grupos"))
             }
             Spacer()
         }
@@ -373,21 +373,21 @@ struct ResultTable: NSViewRepresentable {
         }
         table.headerView = header
         let menu = NSMenu()
-        for (title, action) in [("Ver celda", #selector(Coordinator.viewCell(_:))), ("Copiar", #selector(Coordinator.copyCell(_:))),
-                                ("Poner NULL", #selector(Coordinator.setNull(_:)))] {
+        for (title, action) in [(L("Copiar"), #selector(Coordinator.copyCell(_:))), (L("Ver celda"), #selector(Coordinator.viewCell(_:))),
+                                (L("Poner NULL"), #selector(Coordinator.setNull(_:)))] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = coordinator
             menu.addItem(item)
         }
         menu.addItem(.separator())
         let totals = NSMenu()
-        for (i, title) in ["Conteo", "Suma", "Promedio", "Mínimo", "Máximo", "Quitar totales"].enumerated() {
+        for (i, title) in [L("Conteo"), L("Suma"), L("Promedio"), L("Mínimo"), L("Máximo"), L("Quitar totales")].enumerated() {
             let item = NSMenuItem(title: title, action: #selector(Coordinator.total(_:)), keyEquivalent: "")
             item.target = coordinator
             item.tag = i
             totals.addItem(item)
         }
-        let parent = NSMenuItem(title: "Totales de la columna", action: nil, keyEquivalent: "")
+        let parent = NSMenuItem(title: L("Totales de la columna"), action: nil, keyEquivalent: "")
         parent.submenu = totals
         menu.addItem(parent)
         table.menu = menu

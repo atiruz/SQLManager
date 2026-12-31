@@ -1,3 +1,4 @@
+use crate::core::i18n::{fill, tr};
 use super::{colors, icons::Glyph};
 use crate::core::store::address;
 use super::{icons, App};
@@ -166,9 +167,9 @@ fn object_row(ui: &mut egui::Ui, o: &Object, query: &str, selected: bool) -> egu
         ui.painter().galley(at, galley.clone(), style.text_color());
     }
     let note = match (o.kind, o.flavor) {
-        (ObjectKind::Function, Flavor::Value) => Some("Función que devuelve un valor"),
-        (ObjectKind::Function, Flavor::Set) => Some("Función que devuelve un conjunto (SETOF / TABLE)"),
-        (ObjectKind::Function, Flavor::Procedure) => Some("Procedimiento"),
+        (ObjectKind::Function, Flavor::Value) => Some(tr("Función que devuelve un valor")),
+        (ObjectKind::Function, Flavor::Set) => Some(tr("Función que devuelve un conjunto (SETOF / TABLE)")),
+        (ObjectKind::Function, Flavor::Procedure) => Some(tr("Procedimiento")),
         _ => None,
     };
     if galley.elided || note.is_some() {
@@ -261,7 +262,7 @@ fn objects_ui(ui: &mut egui::Ui, p: &Profile, objects: &Objects, search: &mut Se
             }
         });
         node.header_response.context_menu(|ui| {
-            if ui.button("Diagrama del esquema").clicked() {
+            if ui.button(tr("Diagrama del esquema")).clicked() {
                 actions.push(Action::Diagram(id, schema.clone()));
                 ui.close_menu();
             }
@@ -272,7 +273,7 @@ fn objects_ui(ui: &mut egui::Ui, p: &Profile, objects: &Objects, search: &mut Se
 }
 
 fn server_address((via, host, port): &ServerKey) -> String {
-    let via = if via.is_empty() { String::new() } else { format!(" vía {via}") };
+    let via = if via.is_empty() { String::new() } else { fill(tr(" vía {}"), &[&via]) };
     format!("{}{via}", address(host, *port))
 }
 
@@ -292,22 +293,22 @@ impl App {
         let linked = id.is_some_and(|id| self.links.contains_key(&id));
         let (mut connect, mut disconnect, mut edit, mut manage) = (false, false, false, false);
         ui.horizontal_wrapped(|ui| {
-            let hint = "Seleccione una base de datos";
+            let hint = tr("Seleccione una base de datos");
             let button = ui
-                .add_enabled(id.is_some() && !linked, egui::Button::new(icons::padded("Conectar")))
+                .add_enabled(id.is_some() && !linked, egui::Button::new(icons::padded(tr("Conectar"))))
                 .on_disabled_hover_text(hint);
             icons::decorate(ui, &button, Glyph::Play);
             connect = button.clicked();
             let button = ui
-                .add_enabled(linked, egui::Button::new(icons::padded("Desconectar")))
+                .add_enabled(linked, egui::Button::new(icons::padded(tr("Desconectar"))))
                 .on_disabled_hover_text(hint);
             icons::decorate(ui, &button, Glyph::Stop);
             disconnect = button.clicked();
-            let button = icons::enabled(ui, id.is_some(), Glyph::Pencil, "Editar");
+            let button = icons::enabled(ui, id.is_some(), Glyph::Pencil, tr("Editar"));
             edit = button.on_disabled_hover_text(hint).clicked();
             manage = ui
-                .add_enabled(!self.profiles.is_empty(), egui::Button::new("Administrar…"))
-                .on_hover_text("Registrar o quitar bases y servidores")
+                .add_enabled(!self.profiles.is_empty(), egui::Button::new(tr("Administrar…")))
+                .on_hover_text(tr("Registrar o quitar bases y servidores"))
                 .clicked();
         });
         if let Some(id) = id {
@@ -414,7 +415,7 @@ impl App {
     fn tree_search_ui(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let (mut back, mut forward) = (false, false);
         let field = egui::TextEdit::singleline(&mut self.tree.search.text)
-            .hint_text("Buscar base u objeto")
+            .hint_text(tr("Buscar base u objeto"))
             .desired_width(f32::INFINITY);
         let field = ui.add(field);
         if field.changed() {
@@ -440,13 +441,13 @@ impl App {
         let hits = self.hits();
         ui.horizontal(|ui| {
             let some = !hits.is_empty();
-            back |= ui.add_enabled(some, egui::Button::new("◀")).on_hover_text("Anterior (Shift+Enter)").clicked();
-            forward |= ui.add_enabled(some, egui::Button::new("▶")).on_hover_text("Siguiente (Enter)").clicked();
+            back |= ui.add_enabled(some, egui::Button::new("◀")).on_hover_text(tr("Anterior (Shift+Enter)")).clicked();
+            forward |= ui.add_enabled(some, egui::Button::new("▶")).on_hover_text(tr("Siguiente (Enter)")).clicked();
             let at = self.tree.search.current.as_ref().and_then(|c| hits.iter().position(|h| h == c));
             if some {
-                ui.weak(format!("{} de {}", at.unwrap_or(0) + 1, hits.len()));
+                ui.weak(fill(tr("{} de {}"), &[&(at.unwrap_or(0) + 1), &hits.len()]));
             } else {
-                ui.weak("Sin coincidencias");
+                ui.weak(tr("Sin coincidencias"));
             }
         });
         let search = &mut self.tree.search;
@@ -472,12 +473,12 @@ impl App {
 
     /// Todas las conexiones registradas, agrupadas por servidor.
     pub(super) fn tree_ui(&mut self, ui: &mut egui::Ui) {
-        ui.strong("Conexiones");
+        ui.strong(tr("Conexiones"));
         self.connection_buttons(ui);
         let mut actions = Vec::new();
         self.tree_search_ui(ui, &mut actions);
         if self.profiles.is_empty() {
-            icons::empty_state(ui, Glyph::Server, "Sin conexiones", "Registre una o importe su configuración.");
+            icons::empty_state(ui, Glyph::Server, tr("Sin conexiones"), tr("Registre una o importe su configuración."));
             return;
         }
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
@@ -516,19 +517,19 @@ impl App {
                     if let Some(choice) = colors::menu(ui) {
                         actions.push(Action::Color(colors::server_id(&key), choice));
                     }
-                    if ui.button("Contraseña para sus bases…").clicked() {
+                    if ui.button(tr("Contraseña para sus bases…")).clicked() {
                         actions.push(Action::Password(key.clone()));
                         ui.close_menu();
                     }
-                    if ui.button("Usuarios y grupos…").clicked() {
+                    if ui.button(tr("Usuarios y grupos…")).clicked() {
                         actions.push(Action::Roles(key.clone()));
                         ui.close_menu();
                     }
-                    if ui.button("Administrar registros…").clicked() {
+                    if ui.button(tr("Administrar registros…")).clicked() {
                         actions.push(Action::Manage(key.clone()));
                         ui.close_menu();
                     }
-                    if ui.button("Registrar más bases de este servidor…").clicked() {
+                    if ui.button(tr("Registrar más bases de este servidor…")).clicked() {
                         actions.push(Action::Register(list[0].clone()));
                         ui.close_menu();
                     }
@@ -576,7 +577,7 @@ impl App {
         let mut clicked = false;
         let mut label = |ui: &mut egui::Ui, search: &mut Search, strong: bool| {
             let shown = marked(ui, &icons::padded(&text), &search.text, strong);
-            let r = ui.selectable_label(selected, shown).on_hover_text(format!("{} en {server} · usuario {}", p.database, p.user));
+            let r = ui.selectable_label(selected, shown).on_hover_text(fill(tr("{} en {} · usuario {}"), &[&p.database, &server, &p.user]));
             search.reveal(ui, &hit, &r);
             let tint = color.unwrap_or(ui.style().interact(&r).text_color());
             icons::paint_at(ui, &r, Glyph::Database, ui.spacing().button_padding.x, tint);
@@ -600,13 +601,13 @@ impl App {
                     }
                 };
                 if connected {
-                    item(ui, "Desconectar", Action::Disconnect(p.id));
-                    item(ui, "Abrir ventana de consultas", Action::Activate(p.id));
-                    item(ui, "Actualizar objetos", Action::Refresh(p.id));
+                    item(ui, tr("Desconectar"), Action::Disconnect(p.id));
+                    item(ui, tr("Abrir ventana de consultas"), Action::Activate(p.id));
+                    item(ui, tr("Actualizar objetos"), Action::Refresh(p.id));
                 } else {
-                    item(ui, "Conectar", Action::Connect(p.id));
+                    item(ui, tr("Conectar"), Action::Connect(p.id));
                 }
-                item(ui, "Editar registro…", Action::Edit(p.clone()));
+                item(ui, tr("Editar registro…"), Action::Edit(p.clone()));
             });
         };
         match link {

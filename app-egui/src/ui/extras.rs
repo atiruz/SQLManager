@@ -1,5 +1,6 @@
 //! Menú «Herramientas»: buscar en la base, comparar, ejecutar archivos, copiar
 //! tablas, tamaños, extensiones y parámetros del servidor.
+use crate::core::i18n::{fill, tr};
 use super::{icons::{self, Glyph}, palette::Command};
 use crate::core::store::address;
 use super::{
@@ -111,14 +112,14 @@ impl App {
         self.profiles
             .iter()
             .filter(|p| self.session(p.id).is_some())
-            .map(|p| (p.id, format!("{} en {}", p.database, address(&p.host, p.port))))
+            .map(|p| (p.id, fill(tr("{} en {}"), &[&p.database, &address(&p.host, p.port)])))
             .collect()
     }
 
     pub(super) fn extras_menu(&mut self, ui: &mut egui::Ui) {
         let conn = self.active.filter(|&c| self.session(c).is_some());
         let mut chosen = None;
-        let menu = ui.menu_button(icons::padded("Herramientas"), |ui| {
+        let menu = ui.menu_button(icons::padded(tr("Herramientas")), |ui| {
             ui.set_min_width(260.0);
             let item = |ui: &mut egui::Ui, enabled: bool, text: &str| {
                 let clicked = ui.add_enabled(enabled, egui::Button::new(text)).clicked();
@@ -183,7 +184,7 @@ impl App {
                 match result {
                     Ok(mut sets) => {
                         s.rows = sets.pop().map_or_else(Vec::new, |r| r.rows);
-                        s.message = format!("{} resultados. Doble clic para abrir.", s.rows.len());
+                        s.message = fill(tr("{} resultados. Doble clic para abrir."), &[&s.rows.len()]);
                     }
                     Err(e) => (s.rows, s.message) = (Vec::new(), format!("{e:#}")),
                 }
@@ -194,16 +195,16 @@ impl App {
     fn search_ui(&mut self, ctx: &egui::Context) {
         let Some(s) = &mut self.extras.search else { return };
         let (mut open, mut run, mut chosen) = (true, false, None);
-        egui::Window::new("Buscar en la base").open(&mut open).default_size([620.0, 420.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Buscar en la base")).open(&mut open).default_size([620.0, 420.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                let field = egui::TextEdit::singleline(&mut s.text).hint_text("Nombre o texto").desired_width(320.0);
+                let field = egui::TextEdit::singleline(&mut s.text).hint_text(tr("Nombre o texto")).desired_width(320.0);
                 run = ui.add(field).lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                run |= ui.add_enabled(!s.busy, egui::Button::new("Buscar")).clicked();
+                run |= ui.add_enabled(!s.busy, egui::Button::new(tr("Buscar"))).clicked();
                 if s.busy {
                     ui.spinner();
                 }
             });
-            ui.weak("Nombres de objetos y columnas, comentarios, y el código de vistas y funciones.");
+            ui.weak(tr("Nombres de objetos y columnas, comentarios, y el código de vistas y funciones."));
             ui.label(&s.message);
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 egui::Grid::new("found").num_columns(3).striped(true).show(ui, |ui| {
@@ -286,14 +287,14 @@ impl App {
     fn report_ui(&mut self, ctx: &egui::Context) {
         let Some(r) = &mut self.extras.report else { return };
         let title = match r.kind {
-            ReportKind::Sizes => "Tamaño de tablas e índices",
-            ReportKind::Settings => "Parámetros del servidor",
-            ReportKind::Extensions => "Extensiones",
+            ReportKind::Sizes => tr("Tamaño de tablas e índices"),
+            ReportKind::Settings => tr("Parámetros del servidor"),
+            ReportKind::Extensions => tr("Extensiones"),
         };
         let (mut open, mut reload, mut change, mut message) = (true, false, None, None);
         egui::Window::new(title).id(egui::Id::new("report")).open(&mut open).default_size([760.0, 460.0]).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                reload = ui.add_enabled(!r.busy, egui::Button::new("Actualizar")).clicked();
+                reload = ui.add_enabled(!r.busy, egui::Button::new(tr("Actualizar"))).clicked();
                 if r.busy {
                     ui.spinner();
                 }
@@ -307,7 +308,7 @@ impl App {
                 }
                 return;
             }
-            ui.add(egui::TextEdit::singleline(&mut r.filter).hint_text("Filtrar").desired_width(240.0));
+            ui.add(egui::TextEdit::singleline(&mut r.filter).hint_text(tr("Filtrar")).desired_width(240.0));
             let needle = r.filter.to_lowercase();
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 egui::Grid::new("extensions").num_columns(4).striped(true).show(ui, |ui| {
@@ -317,11 +318,11 @@ impl App {
                             continue;
                         }
                         let installed = !cell(1).is_empty();
-                        if ui.button(if installed { "Quitar" } else { "Instalar" }).clicked() {
+                        if ui.button(if installed { tr("Quitar") } else { tr("Instalar") }).clicked() {
                             change = Some((cell(0), installed));
                         }
                         ui.label(cell(0));
-                        ui.label(if installed { format!("instalada {}", cell(1)) } else { cell(2) });
+                        ui.label(if installed { fill(tr("instalada {}"), &[&cell(1)]) } else { cell(2) });
                         ui.weak(cell(3));
                         ui.end_row();
                     }
@@ -338,7 +339,7 @@ impl App {
         if let Some((name, installed)) = change {
             let verb = if installed { "DROP" } else { "CREATE" };
             let statement = format!("{verb} EXTENSION {}", sql::ident(&name));
-            self.review(Script::new(conn, "Extensiones", vec![statement], After::Extensions));
+            self.review(Script::new(conn, tr("Extensiones"), vec![statement], After::Extensions));
         }
         if !open {
             self.extras.report = None;
@@ -351,7 +352,7 @@ impl App {
         let Some(c) = &mut self.extras.compare else { return };
         let (Some(source), Some(target)) = (c.source, c.target) else { return };
         c.busy = true;
-        c.message = "Leyendo la estructura de ambas bases…".into();
+        c.message = tr("Leyendo la estructura de ambas bases…").into();
         let (Some(from), Some(to)) = (self.session(source), self.session(target)) else { return };
         self.spawn(
             async move {
@@ -368,9 +369,9 @@ impl App {
                 match result {
                     Ok(d) => {
                         c.message = if d.changes.is_empty() {
-                            "No se encontraron diferencias.".into()
+                            tr("No se encontraron diferencias.").into()
                         } else {
-                            format!("{} diferencias", d.changes.len())
+                            fill(tr("{} diferencias"), &[&d.changes.len()])
                         };
                         (c.changes, c.script) = (d.changes, d.script);
                     }
@@ -384,9 +385,9 @@ impl App {
         let open_list = self.open_connections();
         let Some(c) = &mut self.extras.compare else { return };
         let (mut open, mut run, mut script) = (true, false, false);
-        egui::Window::new("Comparar bases").open(&mut open).default_size([640.0, 440.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Comparar bases")).open(&mut open).default_size([640.0, 440.0]).show(ctx, |ui| {
             let pick = |ui: &mut egui::Ui, label: &str, value: &mut Option<i64>| {
-                let text = open_list.iter().find(|o| Some(o.0) == *value).map_or("elegir…", |o| &o.1);
+                let text = open_list.iter().find(|o| Some(o.0) == *value).map_or(tr("elegir…"), |o| &o.1);
                 let before = *value;
                 egui::ComboBox::from_label(label).width(340.0).selected_text(text).show_ui(ui, |ui| {
                     for (id, name) in &open_list {
@@ -395,8 +396,8 @@ impl App {
                 });
                 before != *value
             };
-            let mut changed = pick(ui, "Modelo (como debe quedar)", &mut c.source);
-            changed |= pick(ui, "Destino (lo que se cambiaría)", &mut c.target);
+            let mut changed = pick(ui, tr("Modelo (como debe quedar)"), &mut c.source);
+            changed |= pick(ui, tr("Destino (lo que se cambiaría)"), &mut c.target);
             if changed {
                 c.changes.clear();
                 c.script.clear();
@@ -404,16 +405,16 @@ impl App {
             }
             ui.horizontal(|ui| {
                 let ready = !c.busy && c.source.is_some() && c.target.is_some() && c.source != c.target;
-                run = ui.add_enabled(ready, egui::Button::new("Comparar")).clicked();
+                run = ui.add_enabled(ready, egui::Button::new(tr("Comparar"))).clicked();
                 script = ui
-                    .add_enabled(!c.script.is_empty(), egui::Button::new("Abrir script en el editor"))
-                    .on_hover_text("No se ejecuta solo: revíselo antes")
+                    .add_enabled(!c.script.is_empty(), egui::Button::new(tr("Abrir script en el editor")))
+                    .on_hover_text(tr("No se ejecuta solo: revíselo antes"))
                     .clicked();
                 if c.busy {
                     ui.spinner();
                 }
             });
-            ui.weak("Compara esquemas, tablas, columnas, restricciones, índices, secuencias, vistas y funciones.");
+            ui.weak(tr("Compara esquemas, tablas, columnas, restricciones, índices, secuencias, vistas y funciones."));
             ui.label(&c.message);
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 for change in &c.changes {
@@ -428,7 +429,7 @@ impl App {
         }
         if script {
             self.active = target;
-            self.editor.open("Comparación".into(), text, target);
+            self.editor.open(tr("Comparación").into(), text, target);
         }
         if !open {
             self.extras.compare = None;
@@ -439,7 +440,7 @@ impl App {
 
     fn pick_script(&mut self, conn: i64) {
         if self.extras.file.as_ref().is_some_and(|f| f.progress.is_some()) {
-            self.status = "Ya hay un script en ejecución".into();
+            self.status = tr("Ya hay un script en ejecución").into();
             return;
         }
         let Some(path) = rfd::FileDialog::new().add_filter("SQL", &["sql", "txt"]).pick_file() else { return };
@@ -476,8 +477,8 @@ impl App {
                     f.progress = None;
                     match result {
                         Ok(r) => {
-                            let end = if r.committed { "" } else { ". No se guardó ningún cambio" };
-                            f.log = vec![format!("Sentencias correctas: {}{end}", r.done)];
+                            let end = if r.committed { "" } else { tr(". No se guardó ningún cambio") };
+                            f.log = vec![fill(tr("Sentencias correctas: {}{}"), &[&r.done, &end])];
                             f.log.extend(r.errors);
                         }
                         Err(e) => f.log = vec![format!("{e:#}")],
@@ -490,24 +491,24 @@ impl App {
 
     fn file_ui(&mut self, ctx: &egui::Context) {
         let target = self.extras.file.as_ref().and_then(|f| self.profile(f.conn));
-        let target = target.map_or_else(String::new, |p| format!("{} en {}", p.database, address(&p.host, p.port)));
+        let target = target.map_or_else(String::new, |p| fill(tr("{} en {}"), &[&p.database, &address(&p.host, p.port)]));
         let Some(f) = &mut self.extras.file else { return };
         let (mut open, mut run) = (true, false);
-        egui::Window::new("Ejecutar archivo de script").open(&mut open).default_width(560.0).show(ctx, |ui| {
+        egui::Window::new(tr("Ejecutar archivo de script")).open(&mut open).default_width(560.0).show(ctx, |ui| {
             ui.label(&f.file);
-            ui.label(format!("{} sentencias. Se ejecutarán en {target}.", f.statements.len()));
+            ui.label(fill(tr("{} sentencias. Se ejecutarán en {}."), &[&f.statements.len(), &target]));
             let idle = f.progress.is_none();
             ui.add_enabled_ui(idle, |ui| {
-                ui.checkbox(&mut f.atomic, "Todo o nada (una sola transacción)");
-                ui.add_enabled(!f.atomic, egui::Checkbox::new(&mut f.stop_on_error, "Detenerse en el primer error"));
+                ui.checkbox(&mut f.atomic, tr("Todo o nada (una sola transacción)"));
+                ui.add_enabled(!f.atomic, egui::Checkbox::new(&mut f.stop_on_error, tr("Detenerse en el primer error")));
             });
             ui.horizontal(|ui| {
-                run = ui.add_enabled(idle && !f.statements.is_empty(), egui::Button::new("Ejecutar")).clicked();
+                run = ui.add_enabled(idle && !f.statements.is_empty(), egui::Button::new(tr("Ejecutar"))).clicked();
                 if let Some(p) = &f.progress {
                     let done = p.done.load(Ordering::Relaxed);
                     ui.spinner();
-                    ui.label(format!("{done} de {}", f.statements.len()));
-                    if ui.button("Detener").on_hover_text("Al terminar la sentencia en curso").clicked() {
+                    ui.label(fill(tr("{} de {}"), &[&done, &f.statements.len()]));
+                    if ui.button(tr("Detener")).on_hover_text(tr("Al terminar la sentencia en curso")).clicked() {
                         p.stop.store(true, Ordering::Relaxed);
                     }
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
@@ -533,7 +534,7 @@ impl App {
 
     pub(super) fn open_copy_table(&mut self, conn: i64, schema: String, name: String) {
         if self.extras.copy.as_ref().is_some_and(|c| c.busy) {
-            self.status = "Ya hay una copia en curso".into();
+            self.status = tr("Ya hay una copia en curso").into();
             return;
         }
         self.extras.copy =
@@ -554,7 +555,7 @@ impl App {
                     c.busy = false;
                     c.message = match result {
                         Ok(m) => m,
-                        Err(e) => format!("No se copió nada: {e:#}"),
+                        Err(e) => fill(tr("No se copió nada: {}"), &[&format!("{:#}", e)]),
                     };
                 }
                 app.load_schemas(target);
@@ -566,18 +567,18 @@ impl App {
         let open_list = self.open_connections();
         let Some(c) = &mut self.extras.copy else { return };
         let (mut open, mut run) = (true, false);
-        egui::Window::new("Copiar tabla a otra conexión").open(&mut open).default_width(520.0).show(ctx, |ui| {
-            ui.label(format!("Tabla {}.{}", c.schema, c.name));
-            let text = open_list.iter().find(|o| Some(o.0) == c.target).map_or("elegir…", |o| &o.1);
-            egui::ComboBox::from_label("Destino").width(340.0).selected_text(text).show_ui(ui, |ui| {
+        egui::Window::new(tr("Copiar tabla a otra conexión")).open(&mut open).default_width(520.0).show(ctx, |ui| {
+            ui.label(fill(tr("Tabla {}.{}"), &[&c.schema, &c.name]));
+            let text = open_list.iter().find(|o| Some(o.0) == c.target).map_or(tr("elegir…"), |o| &o.1);
+            egui::ComboBox::from_label(tr("Destino")).width(340.0).selected_text(text).show_ui(ui, |ui| {
                 for (id, name) in open_list.iter().filter(|o| o.0 != c.conn) {
                     ui.selectable_value(&mut c.target, Some(*id), name);
                 }
             });
-            ui.checkbox(&mut c.append, "Añadir filas si la tabla ya existe");
-            ui.weak("Copia columnas, claves, índices y filas. No copia claves foráneas, disparadores ni permisos.");
+            ui.checkbox(&mut c.append, tr("Añadir filas si la tabla ya existe"));
+            ui.weak(tr("Copia columnas, claves, índices y filas. No copia claves foráneas, disparadores ni permisos."));
             ui.horizontal(|ui| {
-                run = ui.add_enabled(!c.busy && c.target.is_some(), egui::Button::new("Copiar")).clicked();
+                run = ui.add_enabled(!c.busy && c.target.is_some(), egui::Button::new(tr("Copiar"))).clicked();
                 if c.busy {
                     ui.spinner();
                 }

@@ -1,4 +1,5 @@
 //! Planes de ejecución (EXPLAIN) e informes de diagnóstico del servidor.
+use crate::i18n::{fill, tr};
 use super::{db, sql};
 use anyhow::{anyhow, bail, Result};
 use serde_json::Value;
@@ -34,7 +35,7 @@ impl Drop for Cancellable<'_> {
 pub async fn explain(session: &db::Session, statement: &str, execute: bool) -> Result<Vec<PlanLine>> {
     let parts = sql::statements(statement);
     let [one] = parts.as_slice() else {
-        bail!("Seleccione exactamente una sentencia para analizar");
+        bail!(tr("Seleccione exactamente una sentencia para analizar"));
     };
     let options = if execute { "ANALYZE, BUFFERS, FORMAT JSON" } else { "FORMAT JSON" };
     let client = session.extra_connection().await?;
@@ -53,7 +54,7 @@ pub async fn explain(session: &db::Session, statement: &str, execute: bool) -> R
             tokio_postgres::SimpleQueryMessage::Row(r) => r.get(0).map(str::to_string),
             _ => None,
         })
-        .ok_or_else(|| anyhow!("El servidor no devolvió un plan"))?;
+        .ok_or_else(|| anyhow!(tr("El servidor no devolvió un plan")))?;
     parse_plan(&json)
 }
 
@@ -75,31 +76,31 @@ fn walk(node: &Value, depth: usize, out: &mut Vec<PlanLine>) {
     let n = |k: &str| node[k].as_f64();
     let mut text = s("Node Type").unwrap_or("?").to_string();
     if let Some(r) = s("Relation Name") {
-        text += &format!(" en {r}");
+        text += &fill(tr(" en {}"), &[&r]);
     }
     if let Some(i) = s("Index Name") {
-        text += &format!(" usando {i}");
+        text += &fill(tr(" usando {}"), &[&i]);
     }
     let planned = n("Plan Rows").unwrap_or(0.0);
-    text += &format!("  (coste {:.2}, filas est. {planned:.0}", n("Total Cost").unwrap_or(0.0));
+    text += &fill(tr("  (coste {}, filas est. {}"), &[&format!("{:.2}", n("Total Cost").unwrap_or(0.0)), &format!("{:.0}", planned)]);
     let actual = n("Actual Rows");
     if let (Some(rows), Some(ms)) = (actual, n("Actual Total Time")) {
-        text += &format!(" | reales {rows:.0}, {ms:.3} ms, {:.0} vueltas", n("Actual Loops").unwrap_or(1.0));
+        text += &fill(tr(" | reales {}, {} ms, {} vueltas"), &[&format!("{:.0}", rows), &format!("{:.3}", ms), &format!("{:.0}", n("Actual Loops").unwrap_or(1.0))]);
     }
     text += ")";
     let mut warnings = Vec::new();
     if let Some(rows) = actual {
         let ratio = (rows.max(1.0) / planned.max(1.0)).max(planned.max(1.0) / rows.max(1.0));
         if ratio >= 10.0 && (rows > 100.0 || planned > 100.0) {
-            warnings.push(format!("Estimación desviada x{ratio:.0}: pruebe ANALYZE sobre la tabla"));
+            warnings.push(fill(tr("Estimación desviada x{}: pruebe ANALYZE sobre la tabla"), &[&format!("{:.0}", ratio)]));
         }
     }
     let removed = n("Rows Removed by Filter").unwrap_or(0.0);
     if s("Node Type") == Some("Seq Scan") && removed > 1000.0 && removed > actual.unwrap_or(0.0) * 10.0 {
-        warnings.push(format!("Lectura secuencial que descarta {removed:.0} filas: valore un índice"));
+        warnings.push(fill(tr("Lectura secuencial que descarta {} filas: valore un índice"), &[&format!("{:.0}", removed)]));
     }
     if s("Sort Space Type") == Some("Disk") {
-        warnings.push("La ordenación usa disco: revise work_mem o añada un índice".into());
+        warnings.push(tr("La ordenación usa disco: revise work_mem o añada un índice").into());
     }
     out.push(PlanLine { depth, text, warnings });
     for child in node["Plans"].as_array().into_iter().flatten() {

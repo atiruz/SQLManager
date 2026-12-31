@@ -23,28 +23,28 @@ struct WizardSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Registrar un servidor").font(.headline)
+            Text(L("Registrar un servidor")).font(.headline)
             Form {
-                TextField("Alias del servidor", text: $server.hostAlias)
-                TextField("Servidor", text: $server.host)
-                TextField("Puerto", text: $port)
-                TextField("Base inicial", text: $server.database)
-                TextField("Usuario", text: $server.user)
-                SecureField(server.id == 0 ? "Contraseña" : "Contraseña (vacía: la guardada)", text: $password)
+                TextField(L("Alias del servidor"), text: $server.hostAlias)
+                TextField(L("Servidor"), text: $server.host)
+                TextField(L("Puerto"), text: $port)
+                TextField(L("Base inicial"), text: $server.database)
+                TextField(L("Usuario"), text: $server.user)
+                SecureField(server.id == 0 ? L("Contraseña") : L("Contraseña (vacía: la guardada)"), text: $password)
             }
             if server.sshEnabled {
-                Text("Por el \(server.httpTunnel ? "proxy" : "túnel SSH") de la conexión de partida: \(server.sshHost)").foregroundStyle(.secondary)
+                Text(L("Por el {} de la conexión de partida: {}", server.httpTunnel ? "proxy" : L("túnel SSH"), server.sshHost)).foregroundStyle(.secondary)
             }
-            Button("Leer las bases del servidor") { read() }.disabled(busy)
+            Button(L("Leer las bases del servidor")) { read() }.disabled(busy)
             if busy { ProgressView().controlSize(.small) }
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             if !databases.isEmpty {
                 HStack {
-                    Button("Todas") { chosen = Set(databases.filter { !registered($0) }) }
-                    Button("Ninguna") { chosen = [] }
+                    Button(L("Todas")) { chosen = Set(databases.filter { !registered($0) }) }
+                    Button(L("Ninguna")) { chosen = [] }
                 }
                 List(databases, id: \.self) { name in
-                    Toggle(registered(name) ? "\(name)  (ya registrada)" : name, isOn: Binding(
+                    Toggle(registered(name) ? L("{}  (ya registrada)", name) : name, isOn: Binding(
                         get: { chosen.contains(name) },
                         set: { if $0 { chosen.insert(name) } else { chosen.remove(name) } }))
                     .disabled(registered(name))
@@ -53,8 +53,8 @@ struct WizardSheet: View {
             }
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Registrar \(chosen.count)") { save() }.disabled(chosen.isEmpty).keyboardShortcut(.defaultAction)
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Registrar {}", chosen.count)) { save() }.disabled(chosen.isEmpty).keyboardShortcut(.defaultAction)
             }
         }
         .padding()
@@ -88,7 +88,7 @@ struct WizardSheet: View {
             }
             model.reload()
             model.expanded.insert("s:\(Model.server(server))")
-            model.status = "Conexiones registradas: \(chosen.count)"
+            model.status = L("Conexiones registradas: {}", chosen.count)
             dismiss()
         } catch let failure {
             error = Model.text(failure)
@@ -110,19 +110,19 @@ struct ImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Importar configuración").font(.headline)
+            Text(L("Importar configuración")).font(.headline)
             Text((request.path as NSString).lastPathComponent).foregroundStyle(.secondary)
-            Toggle("Conexiones: \(request.preview.connections) (\(request.preview.existing) ya registradas)", isOn: $parts.connections)
-            Toggle("Consultas y ventanas: \(request.preview.queries)", isOn: $parts.queries)
-            Toggle("Plantillas de teclado: \(request.preview.templates)", isOn: $parts.templates)
-            Toggle("Favoritos: \(request.preview.favorites)", isOn: $parts.favorites)
-            Toggle("Ajustes", isOn: $parts.settings)
+            Toggle(L("Conexiones: {} ({} ya registradas)", request.preview.connections, request.preview.existing), isOn: $parts.connections)
+            Toggle(L("Consultas y ventanas: {}", request.preview.queries), isOn: $parts.queries)
+            Toggle(L("Plantillas de teclado: {}", request.preview.templates), isOn: $parts.templates)
+            Toggle(L("Favoritos: {}", request.preview.favorites), isOn: $parts.favorites)
+            Toggle(L("Ajustes"), isOn: $parts.settings)
             ForEach(request.preview.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
-            Text("Lo existente no se reemplaza. Las contraseñas no vienen en el archivo: se piden a continuación.").font(.caption)
+            Text(L("Lo existente no se reemplaza. Las contraseñas no vienen en el archivo: se piden a continuación.")).font(.caption)
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Importar") { model.importConfig(request.path, parts); dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Importar")) { model.importConfig(request.path, parts); dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding()

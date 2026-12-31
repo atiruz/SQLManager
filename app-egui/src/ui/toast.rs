@@ -1,4 +1,5 @@
 //! Avisos breves en la esquina, además de la barra de estado.
+use crate::core::i18n::tr;
 use eframe::egui;
 use std::time::{Duration, Instant};
 
@@ -37,7 +38,7 @@ impl Toasts {
             return;
         }
         self.seen = status.to_string();
-        if NOTABLE.iter().any(|n| status.starts_with(n)) {
+        if NOTABLE.iter().any(|n| status.starts_with(tr(n))) {
             self.push(status, false);
         }
     }

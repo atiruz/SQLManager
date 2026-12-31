@@ -24,22 +24,22 @@ struct DatabaseSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(request.dropping ? "Eliminar base de datos" : "Crear base de datos").font(.headline)
+            Text(request.dropping ? L("Eliminar base de datos") : L("Crear base de datos")).font(.headline)
             if request.dropping {
-                Text("Se borrará «\(request.profile.database)» de \(server) con todos sus datos. No se puede deshacer.")
+                Text(L("Se borrará «{}» de {} con todos sus datos. No se puede deshacer.", request.profile.database, server))
                     .foregroundStyle(.red)
-                Text("Escriba el nombre de la base para confirmar:")
+                Text(L("Escriba el nombre de la base para confirmar:"))
             } else {
-                Text("Servidor: \(server)")
+                Text(L("Servidor: {}", server))
             }
-            TextField("Nombre", text: $name).autocorrectionDisabled()
-            if !request.dropping { Toggle("Registrarla y conectar", isOn: $register) }
+            TextField(L("Nombre"), text: $name).autocorrectionDisabled()
+            if !request.dropping { Toggle(L("Registrarla y conectar"), isOn: $register) }
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
                 if running { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction).disabled(running)
-                Button(request.dropping ? "Eliminar definitivamente" : "Crear") { run() }.disabled(!ready || running)
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction).disabled(running)
+                Button(request.dropping ? L("Eliminar definitivamente") : L("Crear")) { run() }.disabled(!ready || running)
             }
         }
         .padding()
@@ -58,7 +58,7 @@ struct DatabaseSheet: View {
             running = false
             switch result {
             case let .success(id):
-                model.status = "Base de datos «\(name)» creada"
+                model.status = L("Base de datos «{}» creada", name)
                 model.reload()
                 if let id { model.connect(id) }
                 dismiss()
@@ -78,7 +78,7 @@ struct DatabaseSheet: View {
             running = false
             switch result {
             case .success:
-                model.status = "Base de datos «\(profile.database)» eliminada"
+                model.status = L("Base de datos «{}» eliminada", profile.database)
                 model.reload()
                 dismiss()
             case let .failure(failure): error = Model.text(failure)
@@ -93,7 +93,7 @@ struct NewObjectItems: View {
     let conn: Int64
 
     var body: some View {
-        Button("Tabla (formulario)…") { model.newTable(conn) }
+        Button(L("Tabla (formulario)…")) { model.newTable(conn) }
         Divider()
         ForEach(newObjectTemplates(), id: \.name) { template in
             Button(template.name) { model.newTab(sql: template.sql, conn: conn) }
@@ -120,51 +120,51 @@ extension Model {
         func add(_ label: String, _ icon: String = "command", _ run: @escaping @MainActor () -> Void) {
             list.append(PaletteEntry(id: list.count, label: label, icon: icon, run: run))
         }
-        add("Nueva consulta") { self.newTab() }
-        add("Registrar base de datos…") { self.editing = .init(profile: newProfile()) }
-        add("Registrar un servidor completo…") { self.wizard = .init(profile: newProfile()) }
-        add("Usuarios y grupos…") { self.openCurrentUsers() }
-        add("Historial") { self.showHistory = true }
-        add("Consultas favoritas…") { self.showFavorites = true }
-        add("Plantillas de teclado…") { self.showTemplates = true }
-        add("Administrar registros…") { self.openManager() }
-        add("Contraseñas por servidor…") { self.passwords = .init() }
-        if !orphanTabs.isEmpty { add("Traer consultas sin conexión (\(orphanTabs.count))") { self.adoptOrphans() } }
-        add("Importar configuración…") { self.chooseImport() }
-        add("Exportar configuración…") { self.exportConfig() }
-        add("Formatear el SQL") { self.format() }
+        add(L("Nueva consulta")) { self.newTab() }
+        add(L("Registrar base de datos…")) { self.editing = .init(profile: newProfile()) }
+        add(L("Registrar un servidor completo…")) { self.wizard = .init(profile: newProfile()) }
+        add(L("Usuarios y grupos…")) { self.openCurrentUsers() }
+        add(L("Historial")) { self.showHistory = true }
+        add(L("Consultas favoritas…")) { self.showFavorites = true }
+        add(L("Plantillas de teclado…")) { self.showTemplates = true }
+        add(L("Administrar registros…")) { self.openManager() }
+        add(L("Contraseñas por servidor…")) { self.passwords = .init() }
+        if !orphanTabs.isEmpty { add(L("Traer consultas sin conexión ({})", orphanTabs.count)) { self.adoptOrphans() } }
+        add(L("Importar configuración…")) { self.chooseImport() }
+        add(L("Exportar configuración…")) { self.exportConfig() }
+        add(L("Formatear el SQL")) { self.format() }
         add("Plan (EXPLAIN)") { self.launch(.plan) }
-        add("Analizar (EXPLAIN ANALYZE)") { self.launch(.analyze) }
-        add("Exportar todo…") { self.launch(.export) }
-        for theme in [("Tema claro", "claro"), ("Tema oscuro", "oscuro"), ("Tema del sistema", "sistema")] {
+        add(L("Analizar (EXPLAIN ANALYZE)")) { self.launch(.analyze) }
+        add(L("Exportar todo…")) { self.launch(.export) }
+        for theme in [(L("Tema claro"), "claro"), (L("Tema oscuro"), "oscuro"), (L("Tema del sistema"), "sistema")] {
             add(theme.0) { UserDefaults.standard.set(theme.1, forKey: "theme") }
         }
         if let profile = databaseTarget {
-            add("Crear base de datos… (\(Self.server(profile)))") { self.databaseRequest = .init(profile: profile, dropping: false) }
-            add("Eliminar base de datos «\(profile.database)»…") { self.databaseRequest = .init(profile: profile, dropping: true) }
+            add(L("Crear base de datos… ({})", Self.server(profile))) { self.databaseRequest = .init(profile: profile, dropping: false) }
+            add(L("Eliminar base de datos «{}»…", profile.database)) { self.databaseRequest = .init(profile: profile, dropping: true) }
         }
         let conn = toolConnection
         if let conn {
-            add("Desconectar la base activa") { self.disconnect(conn) }
-            add("Nueva tabla…") { self.newTable(conn) }
+            add(L("Desconectar la base activa")) { self.disconnect(conn) }
+            add(L("Nueva tabla…")) { self.newTable(conn) }
             for template in newObjectTemplates() {
-                add("Nuevo objeto: \(template.name)") { self.newTab(sql: template.sql, conn: conn) }
+                add(L("Nuevo objeto: {}", template.name)) { self.newTab(sql: template.sql, conn: conn) }
             }
-            add("Actividad y bloqueos…") { self.openReport(.activity) }
-            add("Analizar estadísticas (ANALYZE)…") { self.maintain("ANALYZE") }
-            add("Limpiar y analizar (VACUUM)…") { self.maintain("VACUUM (ANALYZE)") }
-            add("Respaldar base de datos…") { self.backup() }
-            add("Restaurar respaldo…") { self.restore() }
-            add("Buscar en la base…") { self.openSearch() }
-            add("Comparar bases…") { self.openCompare() }
-            add("Ejecutar archivo de script…") { self.openScriptFile() }
-            add("Diagrama de la base") { if let conn = self.toolConnection { self.openDiagram(conn, schema: "public") } }
-            add("Tamaño de tablas e índices") { self.openReport(.sizes) }
-            add("Extensiones") { self.openReport(.extensions) }
-            add("Parámetros del servidor") { self.openReport(.settings) }
+            add(L("Actividad y bloqueos…")) { self.openReport(.activity) }
+            add(L("Analizar estadísticas (ANALYZE)…")) { self.maintain("ANALYZE") }
+            add(L("Limpiar y analizar (VACUUM)…")) { self.maintain("VACUUM (ANALYZE)") }
+            add(L("Respaldar base de datos…")) { self.backup() }
+            add(L("Restaurar respaldo…")) { self.restore() }
+            add(L("Buscar en la base…")) { self.openSearch() }
+            add(L("Comparar bases…")) { self.openCompare() }
+            add(L("Ejecutar archivo de script…")) { self.openScriptFile() }
+            add(L("Diagrama de la base")) { if let conn = self.toolConnection { self.openDiagram(conn, schema: "public") } }
+            add(L("Tamaño de tablas e índices")) { self.openReport(.sizes) }
+            add(L("Extensiones")) { self.openReport(.extensions) }
+            add(L("Parámetros del servidor")) { self.openReport(.settings) }
         }
         for p in profiles {
-            add("\(p.name) — \(p.database) en \(Self.server(p))", "cylinder.split.1x2") { self.connect(p.id) }
+            add(L("{} — {} en {}", p.name, p.database, Self.server(p)), "cylinder.split.1x2") { self.connect(p.id) }
         }
         if let conn {
             for object in engine.allObjects(id: conn) {
@@ -196,7 +196,7 @@ struct PaletteSheet: View {
     var body: some View {
         let shown = found
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Acción, base de datos u objeto…", text: $query)
+            TextField(L("Acción, base de datos u objeto…"), text: $query)
                 .focused($typing)
                 .autocorrectionDisabled()
                 .onSubmit { if shown.indices.contains(chosen) { take(shown[chosen]) } }
@@ -225,7 +225,7 @@ struct PaletteSheet: View {
                 .onChange(of: chosen) { if found.indices.contains(chosen) { scroll.scrollTo(found[chosen].id) } }
             }
             .frame(height: 300)
-            Text(shown.isEmpty ? "Nada coincide." : "\(shown.count) resultados · ↑ ↓ para elegir, Intro para abrir, Esc para cerrar")
+            Text(shown.isEmpty ? L("Nada coincide.") : L("{} resultados · ↑ ↓ para elegir, Intro para abrir, Esc para cerrar", shown.count))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

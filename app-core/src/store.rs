@@ -1,4 +1,5 @@
 //! Conexiones guardadas e historial de consultas (SQLite local).
+use crate::i18n::{fill, tr};
 use super::secrets;
 use super::sql;
 use anyhow::Result;
@@ -63,7 +64,7 @@ impl Default for Profile {
     fn default() -> Self {
         Self {
             id: 0,
-            name: "Nueva conexión".into(),
+            name: tr("Nueva conexión").into(),
             host: "localhost".into(),
             port: 5432,
             database: "postgres".into(),
@@ -255,7 +256,7 @@ impl Store {
         let mut list = rows.collect::<rusqlite::Result<Vec<_>>>()?;
         for p in &mut list {
             // Sin alias propios: el nombre siempre sale de la base y el servidor.
-            p.name = format!("{} en {}", p.database, server_label(p));
+            p.name = fill(tr("{} en {}"), &[&p.database, &server_label(p)]);
         }
         Ok(list)
     }
@@ -343,7 +344,7 @@ impl Store {
         // El mensaje de error puede repetir parte del SQL.
         let text = sql::redact(&e.sql);
         let error = e.error.as_ref().map(|m| {
-            if text == e.sql { m.clone() } else { "error (detalle omitido: la consulta incluye una contraseña)".into() }
+            if text == e.sql { m.clone() } else { tr("error (detalle omitido: la consulta incluye una contraseña)").into() }
         });
         self.0.execute(
             "INSERT INTO history(connection,database,sql,millis,rows,error) VALUES(?1,?2,?3,?4,?5,?6)",

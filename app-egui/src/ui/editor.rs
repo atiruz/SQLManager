@@ -1,3 +1,4 @@
+use crate::core::i18n::{fill, tr};
 use super::diagram_view::DiagramView;
 use super::icons::{self, Glyph};
 use super::roles::{RoleTab, Users};
@@ -519,13 +520,13 @@ impl Editor {
     pub fn quit_warnings(&self) -> Vec<&'static str> {
         let mut lines = Vec::new();
         if self.running() {
-            lines.push("Hay una consulta en ejecución.");
+            lines.push(tr("Hay una consulta en ejecución."));
         }
         if self.tabs.iter().any(|t| self.unsaved(t.id)) {
-            lines.push("Hay cambios sin guardar en una ventana abierta: se perderán.");
+            lines.push(tr("Hay cambios sin guardar en una ventana abierta: se perderán."));
         }
         if self.tabs.iter().any(|t| t.pending) {
-            lines.push("Lo que no haya confirmado en las transacciones se revertirá.");
+            lines.push(tr("Lo que no haya confirmado en las transacciones se revertirá."));
         }
         lines
     }
@@ -685,13 +686,13 @@ struct Actions {
 fn summary(r: &ResultSet) -> String {
     if r.columns.is_empty() {
         match r.count {
-            0 => "Sentencia ejecutada".to_string(),
-            n => format!("Filas afectadas: {n}"),
+            0 => tr("Sentencia ejecutada").to_string(),
+            n => fill(tr("Filas afectadas: {}"), &[&n]),
         }
     } else if r.truncated() {
-        format!("Filas devueltas: {} (se muestran {})", r.count, r.rows.len())
+        fill(tr("Filas devueltas: {} (se muestran {})"), &[&r.count, &r.rows.len()])
     } else {
-        format!("Filas devueltas: {}", r.count)
+        fill(tr("Filas devueltas: {}"), &[&r.count])
     }
 }
 
@@ -728,11 +729,11 @@ impl App {
             .collect();
         let Some(tab) = self.editor.tabs.get_mut(self.editor.active) else { return };
         let current = match tab.conn {
-            Some(c) => open.iter().find(|o| o.0 == c).map_or_else(|| "conexión cerrada".into(), |o| o.1.clone()),
-            None => "ninguna".into(),
+            Some(c) => open.iter().find(|o| o.0 == c).map_or_else(|| tr("conexión cerrada").into(), |o| o.1.clone()),
+            None => tr("ninguna").into(),
         };
         ui.horizontal(|ui| {
-            ui.label("Ejecutar en");
+            ui.label(tr("Ejecutar en"));
             ui.add_enabled_ui(!tab.running, |ui| {
                 egui::ComboBox::from_id_salt("tab-conn").width(360.0).selected_text(current).show_ui(ui, |ui| {
                     for (id, name) in &open {
@@ -745,11 +746,11 @@ impl App {
 
     pub(super) fn execute(&mut self, statement: String) {
         let Some(conn) = self.editor.current_conn() else {
-            self.status = "Primero conéctese a una base de datos".into();
+            self.status = tr("Primero conéctese a una base de datos").into();
             return;
         };
         let Some(base) = self.session(conn) else {
-            self.status = "La conexión de esta pestaña está cerrada".into();
+            self.status = tr("La conexión de esta pestaña está cerrada").into();
             return;
         };
         let Some(epoch) = self.links.get(&conn).map(|l| l.epoch) else { return };
@@ -779,7 +780,7 @@ impl App {
         if self.editing_row() {
             return;
         }
-        self.status = "Ejecutando…".into();
+        self.status = tr("Ejecutando…").into();
         let start = Instant::now();
         let changes_objects = sql::statements(&statement).iter().any(|s| {
             let first = sql::tokens(s).into_iter().find(|t| !matches!(t.0, Kind::Space | Kind::Comment));
@@ -836,14 +837,14 @@ impl App {
             let (results, failed) = match result {
                 Ok(results) => {
                     entry.rows = results.iter().map(|r| r.count).sum::<u64>() as i64;
-                    app.status = format!("Correcto: {} filas en {} ms", entry.rows, entry.millis);
+                    app.status = fill(tr("Correcto: {} filas en {} ms"), &[&entry.rows, &entry.millis]);
                     lines.extend(results.iter().map(summary));
-                    lines.push(format!("Tiempo total: {} ms", entry.millis));
+                    lines.push(fill(tr("Tiempo total: {} ms"), &[&entry.millis]));
                     (results, false)
                 }
                 Err(e) => {
                     let text = format!("{e:#}");
-                    app.status = "La consulta terminó con error".into();
+                    app.status = tr("La consulta terminó con error").into();
                     entry.error = Some(text.clone());
                     lines.push(text);
                     (Vec::new(), true)
@@ -878,8 +879,8 @@ impl App {
         self.spawn(async move { analyze::explain(&session, &statement, run_it).await }, move |app, result| {
             let (output, message, failed) = match result {
                 Ok(plan) => {
-                    app.status = "Plan obtenido".into();
-                    (Output::Plan(plan), "Plan obtenido".to_string(), false)
+                    app.status = tr("Plan obtenido").into();
+                    (Output::Plan(plan), tr("Plan obtenido").to_string(), false)
                 }
                 Err(e) => (Output::Empty, format!("{e:#}"), true),
             };
@@ -896,7 +897,7 @@ impl App {
         let tab = self.editor.tabs.get(self.editor.active);
         let editing = tab.is_some_and(|t| matches!(&t.output, Output::Results(_, _, state) if state.edit.pending()));
         if editing {
-            self.status = "Confirme o cancele la fila en edición antes de ejecutar otra consulta".into();
+            self.status = tr("Confirme o cancele la fila en edición antes de ejecutar otra consulta").into();
         }
         editing
     }
@@ -915,7 +916,7 @@ impl App {
         let source = meta.as_ref().and_then(|m| m.source.as_ref());
         let prepared = match (session, source) {
             (Some(session), Some(source)) => result::statement(source, &r.rows, &change).map(|sql| (session, sql)),
-            _ => Err(anyhow::anyhow!("La conexión se cerró; vuelva a ejecutar la consulta")),
+            _ => Err(anyhow::anyhow!(tr("La conexión se cerró; vuelva a ejecutar la consulta"))),
         };
         let (session, sql) = match prepared {
             Ok(p) => p,
@@ -999,13 +1000,13 @@ impl App {
             let error = result.as_ref().err().map(|e| format!("{e:#}"));
             let done = app.report(result).is_some();
             if done {
-                app.status = if commit { "Transacción confirmada" } else { "Transacción revertida" }.into();
+                app.status = if commit { tr("Transacción confirmada") } else { tr("Transacción revertida") }.into();
             }
             if let Some(tab) = app.editor.tabs.iter_mut().find(|t| t.id == id) {
                 tab.running = false;
                 tab.pending &= !done;
                 tab.failed = error.is_some();
-                let ok = if commit { "Transacción confirmada" } else { "Transacción revertida" };
+                let ok = if commit { tr("Transacción confirmada") } else { tr("Transacción revertida") };
                 tab.messages = error.unwrap_or_else(|| ok.to_string());
             }
         });
@@ -1032,8 +1033,8 @@ impl App {
             self.query_shortcuts(ctx);
             if self.editor.idle() {
                 egui::CentralPanel::default().show(ctx, |ui| {
-                    let hint = "Doble clic en la base o «Nueva consulta» para volver a abrirla.";
-                    icons::empty_state(ui, Glyph::Query, "Ventana cerrada", hint);
+                    let hint = tr("Doble clic en la base o «Nueva consulta» para volver a abrirla.");
+                    icons::empty_state(ui, Glyph::Query, tr("Ventana cerrada"), hint);
                 });
                 return;
             }
@@ -1063,14 +1064,14 @@ impl App {
             egui::TopBottomPanel::top("query-views").show(ctx, |ui| {
                 let Some(tab) = self.editor.tabs.get_mut(self.editor.active) else { return };
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut tab.show_results, false, "Consulta");
-                    ui.selectable_value(&mut tab.show_results, true, "Resultados");
+                    ui.selectable_value(&mut tab.show_results, false, tr("Consulta"));
+                    ui.selectable_value(&mut tab.show_results, true, tr("Resultados"));
                     if tab.show_results && tab.running {
                         ui.spinner();
-                        actions.cancel |= icons::button(ui, Glyph::Stop, "Cancelar").clicked();
+                        actions.cancel |= icons::button(ui, Glyph::Stop, tr("Cancelar")).clicked();
                     }
                     ui.separator();
-                    ui.toggle_value(&mut in_tab, "Resultados en pestaña").on_hover_text("⌘/Ctrl+D");
+                    ui.checkbox(&mut in_tab, tr("Resultados en pestaña")).on_hover_text("⌘/Ctrl+D");
                 });
             });
             if self.editor.tabs.get(self.editor.active).is_some_and(|t| t.show_results) {
@@ -1129,59 +1130,59 @@ impl App {
             self.connection_picker(ui);
             ui.horizontal_wrapped(|ui| {
                 let selected = self.editor.has_selection();
-                let label = if selected { "Ejecutar selección" } else { "Ejecutar" };
-                actions.run |= icons::enabled(ui, ready, Glyph::Play, label).on_hover_text("F9 (también ⌘/Ctrl+Enter o F5)").clicked();
-                if icons::enabled(ui, busy, Glyph::Stop, "Cancelar").clicked() {
+                let label = if selected { tr("Ejecutar selección") } else { tr("Ejecutar") };
+                actions.run |= icons::enabled(ui, ready, Glyph::Play, label).on_hover_text(tr("F9 (también ⌘/Ctrl+Enter o F5)")).clicked();
+                if icons::enabled(ui, busy, Glyph::Stop, tr("Cancelar")).clicked() {
                     actions.cancel = true;
                 }
-                if ui.add_enabled(ready, egui::Button::new("Plan")).on_hover_text("EXPLAIN sin ejecutar").clicked() {
+                if ui.add_enabled(ready, egui::Button::new("Plan")).on_hover_text(tr("EXPLAIN sin ejecutar")).clicked() {
                     actions.plan = Some(false);
                 }
                 if ui
-                    .add_enabled(ready, egui::Button::new("Analizar"))
-                    .on_hover_text("EXPLAIN ANALYZE: ejecuta la sentencia y revierte la transacción (las secuencias sí avanzan)")
+                    .add_enabled(ready, egui::Button::new(tr("Analizar")))
+                    .on_hover_text(tr("EXPLAIN ANALYZE: ejecuta la sentencia y revierte la transacción (las secuencias sí avanzan)"))
                     .clicked()
                 {
                     actions.plan = Some(true);
                 }
-                actions.export |= ui.add_enabled(ready, egui::Button::new("Exportar todo…")).clicked();
+                actions.export |= ui.add_enabled(ready, egui::Button::new(tr("Exportar todo…"))).clicked();
                 // En modo pestaña el botón ya está arriba, junto a «Resultados».
                 if !*in_tab {
-                    ui.toggle_value(in_tab, "Resultados en pestaña").on_hover_text("⌘/Ctrl+D");
+                    ui.checkbox(in_tab, tr("Resultados en pestaña")).on_hover_text("⌘/Ctrl+D");
                 }
-                ui.toggle_value(&mut actions.keep, "Conservar resultados")
-                    .on_hover_text("Desactivado: solo se ve el resultado de la última ejecución.\nActivado: se van sumando los de todas.");
-                if ui.button("Formatear").on_hover_text("⇧⌘/Ctrl+F. La selección o toda la consulta").clicked() {
+                ui.toggle_value(&mut actions.keep, tr("Conservar resultados"))
+                    .on_hover_text(tr("Desactivado: solo se ve el resultado de la última ejecución.\nActivado: se van sumando los de todas."));
+                if ui.button(tr("Formatear")).on_hover_text(tr("⇧⌘/Ctrl+F. La selección o toda la consulta")).clicked() {
                     self.format_current();
                 }
-                if ui.button("Buscar").on_hover_text("Buscar y reemplazar (⌘/Ctrl+F)").clicked() {
+                if ui.button(tr("Buscar")).on_hover_text(tr("Buscar y reemplazar (⌘/Ctrl+F)")).clicked() {
                     self.toggle_find();
                 }
-                if ui.button("Favoritas…").clicked() {
+                if ui.button(tr("Favoritas…")).clicked() {
                     self.open_favorites();
                 }
-                if ui.button("Plantillas…").on_hover_text("Combinaciones que se expanden con un espacio").clicked() {
+                if ui.button(tr("Plantillas…")).on_hover_text(tr("Combinaciones que se expanden con un espacio")).clicked() {
                     self.open_templates();
                 }
                 if let Some(p) = conn.and_then(|c| self.profile(c)) {
                     let rows = if p.load_limit == 0 { "todas".to_string() } else { p.load_limit.to_string() };
-                    ui.weak(format!("Máx. filas: {rows}")).on_hover_text("Se cambia en Editar registro > Datos");
+                    ui.weak(fill(tr("Máx. filas: {}"), &[&rows])).on_hover_text(tr("Se cambia en Editar registro > Datos"));
                 }
             });
             let manual = conn.and_then(|c| self.profile(c)).is_some_and(|p| p.manual_commit);
             let pending = self.editor.tabs.get(self.editor.active).is_some_and(|t| t.pending);
             if manual || pending {
                 ui.horizontal(|ui| {
-                    if icons::enabled(ui, ready && pending, Glyph::Check, "Confirmar").clicked() {
+                    if icons::enabled(ui, ready && pending, Glyph::Check, tr("Confirmar")).clicked() {
                         actions.finish = Some(true);
                     }
-                    if icons::enabled(ui, ready && pending, Glyph::Undo, "Revertir").clicked() {
+                    if icons::enabled(ui, ready && pending, Glyph::Undo, tr("Revertir")).clicked() {
                         actions.finish = Some(false);
                     }
                     if pending {
-                        ui.colored_label(ui.visuals().warn_fg_color, "Transacción sin confirmar en esta pestaña");
+                        ui.colored_label(ui.visuals().warn_fg_color, tr("Transacción sin confirmar en esta pestaña"));
                     } else {
-                        ui.weak("Modo transacción");
+                        ui.weak(tr("Modo transacción"));
                     }
                 });
             }
@@ -1201,7 +1202,7 @@ impl App {
         egui::ScrollArea::vertical().id_salt(tab.map(|t| t.id)).auto_shrink(false).show(ui, |ui| {
             let Some(tab) = tab else { return };
             if tab.running {
-                ui.weak("Ejecutando…");
+                ui.weak(tr("Ejecutando…"));
             } else if tab.failed {
                 ui.colored_label(ui.visuals().error_fg_color, &tab.messages);
             } else {
@@ -1213,13 +1214,13 @@ impl App {
     fn results_ui(&mut self, ui: &mut egui::Ui) {
             let mut change = None;
             let Some(tab) = self.editor.tabs.get_mut(self.editor.active) else {
-                icons::empty_state(ui, Glyph::Query, "No hay ninguna consulta abierta", "Cree una con «Nueva consulta» o ⌘N.");
+                icons::empty_state(ui, Glyph::Query, tr("No hay ninguna consulta abierta"), tr("Cree una con «Nueva consulta» o ⌘N."));
                 return;
             };
             match &mut tab.output {
                 Output::Empty => {
-                    let hint = "F9 ejecuta la consulta, o solo lo que tenga seleccionado.";
-                    icons::empty_state(ui, Glyph::Play, "Aún no hay resultados", hint);
+                    let hint = tr("F9 ejecuta la consulta, o solo lo que tenga seleccionado.");
+                    icons::empty_state(ui, Glyph::Play, tr("Aún no hay resultados"), hint);
                 }
                 Output::Plan(lines) => {
                     egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
@@ -1233,7 +1234,7 @@ impl App {
                     });
                 }
                 Output::Results(results, shown, state) => {
-                    if self.keep_results && ui.small_button("Limpiar resultados").clicked() {
+                    if self.keep_results && ui.small_button(tr("Limpiar resultados")).clicked() {
                         tab.output = Output::Empty;
                         return;
                     }

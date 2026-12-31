@@ -1,5 +1,6 @@
 //! Rejilla de resultados: orden, filtro, agrupación, totales, visor de celdas
 //! y exportación de lo que se ve.
+use crate::core::i18n::{fill, tr};
 mod editing;
 
 use crate::core::{
@@ -87,7 +88,7 @@ pub(super) fn checkbox(ui: &mut egui::Ui, value: Option<Option<&str>>, enabled: 
         Some(Some("t")) => "true",
         Some(Some(_)) => "false",
         Some(None) => "NULL",
-        None => "por defecto",
+        None => tr("por defecto"),
     })
 }
 
@@ -134,7 +135,7 @@ fn cell(ui: &mut egui::Ui, r: &ResultSet, edit: &mut editing::Editing, can_edit:
         // Una celda enorme no debe frenar el dibujo.
         Some(Some(v)) => egui::RichText::new(v.chars().take(300).collect::<String>().replace('\n', " \\n ")),
         Some(None) => egui::RichText::new("NULL").weak().italics(),
-        None => egui::RichText::new("por defecto").weak().italics(),
+        None => egui::RichText::new(tr("por defecto")).weak().italics(),
     };
     if changed {
         text = text.color(ui.visuals().warn_fg_color);
@@ -261,7 +262,7 @@ impl Viewer {
         limits.max_image_width = Some(8192);
         limits.max_image_height = Some(8192);
         reader.limits(limits);
-        let rgba = reader.decode().map_err(|_| "No es una imagen reconocida".to_string())?.to_rgba8();
+        let rgba = reader.decode().map_err(|_| tr("No es una imagen reconocida").to_string())?.to_rgba8();
         let size = [rgba.width() as usize, rgba.height() as usize];
         let color = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
         Ok(ctx.load_texture("cell", color, Default::default()))
@@ -273,11 +274,11 @@ impl Viewer {
         let key = egui::Id::new("xsd-path");
         let mut schema: Option<PathBuf> = ui.data(|d| d.get_temp(key));
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Comprobar formato").clicked() {
+            if ui.button(tr("Comprobar formato")).clicked() {
                 self.check = Some(xml::check(&self.text, None));
             }
-            if ui.button("Validar con XSD…").clicked() {
-                if let Some(file) = rfd::FileDialog::new().add_filter("Esquema XSD", &["xsd", "xml"]).pick_file() {
+            if ui.button(tr("Validar con XSD…")).clicked() {
+                if let Some(file) = rfd::FileDialog::new().add_filter(tr("Esquema XSD"), &["xsd", "xml"]).pick_file() {
                     self.check = Some(xml::check(&self.text, Some(&file)));
                     ui.data_mut(|d| d.insert_temp(key, file.clone()));
                     schema = Some(file);
@@ -285,7 +286,7 @@ impl Viewer {
             }
             if let Some(file) = &schema {
                 let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                if ui.button(format!("Validar con «{name}»")).on_hover_text(file.display().to_string()).clicked() {
+                if ui.button(fill(tr("Validar con «{}»"), &[&name])).on_hover_text(file.display().to_string()).clicked() {
                     self.check = Some(xml::check(&self.text, Some(file)));
                 }
             }
@@ -301,35 +302,35 @@ impl Viewer {
     /// Devuelve falso cuando se cierra.
     pub(super) fn show(&mut self, ctx: &egui::Context, message: &mut Option<String>) -> bool {
         let mut open = true;
-        egui::Window::new(format!("Celda · {}", self.column))
+        egui::Window::new(fill(tr("Celda · {}"), &[&self.column]))
             .id(egui::Id::new("cell-viewer"))
             .open(&mut open)
             .default_size([560.0, 380.0])
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut self.mode, Mode::Text, "Texto");
+                    ui.selectable_value(&mut self.mode, Mode::Text, tr("Texto"));
                     ui.add_enabled_ui(self.json.is_some(), |ui| ui.selectable_value(&mut self.mode, Mode::Json, "JSON"));
                     ui.add_enabled_ui(self.xml.is_some(), |ui| ui.selectable_value(&mut self.mode, Mode::Xml, "XML"));
                     ui.selectable_value(&mut self.mode, Mode::Hex, "Hexadecimal");
-                    ui.selectable_value(&mut self.mode, Mode::Image, "Imagen");
+                    ui.selectable_value(&mut self.mode, Mode::Image, tr("Imagen"));
                     ui.separator();
-                    if ui.button("Copiar texto").clicked() {
+                    if ui.button(tr("Copiar texto")).clicked() {
                         ui.ctx().copy_text(self.text.clone());
                     }
-                    if ui.button("Guardar en archivo…").clicked() {
+                    if ui.button(tr("Guardar en archivo…")).clicked() {
                         let mut dialog = rfd::FileDialog::new();
                         if let Ok(format) = image::guess_format(&self.bytes) {
                             dialog = dialog.set_file_name(format!("{}.{}", self.column, format.extensions_str()[0]));
                         }
                         if let Some(file) = dialog.save_file() {
                             *message = Some(match std::fs::write(&file, &self.bytes) {
-                                Ok(()) => format!("Guardado en {}", file.display()),
-                                Err(e) => format!("No se pudo guardar: {e}"),
+                                Ok(()) => fill(tr("Guardado en {}"), &[&file.display()]),
+                                Err(e) => fill(tr("No se pudo guardar: {}"), &[&e]),
                             });
                         }
                     }
                 });
-                ui.weak(format!("{} bytes", self.bytes.len()));
+                ui.weak(fill(tr("{} bytes"), &[&self.bytes.len()]));
                 if self.mode == Mode::Xml {
                     self.validation(ui);
                 }
@@ -352,7 +353,7 @@ impl Viewer {
                     Mode::Hex => {
                         ui.monospace(self.hex());
                         if self.bytes.len() > 65_536 {
-                            ui.weak("Se muestran los primeros 64 KB.");
+                            ui.weak(tr("Se muestran los primeros 64 KB."));
                         }
                     }
                     Mode::Xml => {
@@ -367,7 +368,7 @@ impl Viewer {
                         }
                         ui.add(egui::Label::new(job));
                         if shown.len() < full.len() {
-                            ui.weak("Texto recortado; guárdelo en un archivo para verlo entero.");
+                            ui.weak(tr("Texto recortado; guárdelo en un archivo para verlo entero."));
                         }
                     }
                     mode => {
@@ -378,7 +379,7 @@ impl Viewer {
                         let shown: String = full.chars().take(100_000).collect();
                         ui.add(egui::Label::new(egui::RichText::new(&shown).monospace()).wrap());
                         if shown.len() < full.len() {
-                            ui.weak("Texto recortado; guárdelo en un archivo para verlo entero.");
+                            ui.weak(tr("Texto recortado; guárdelo en un archivo para verlo entero."));
                         }
                     }
                 });
@@ -419,7 +420,7 @@ fn export(r: &ResultSet, view: &View, columns: &[usize]) -> Option<String> {
         std::fs::write(&file, to_csv(r, view, columns)).map_err(Into::into)
     };
     Some(match result {
-        Ok(()) => format!("Exportadas {} filas a {}", view.rows.len(), file.display()),
+        Ok(()) => fill(tr("Exportadas {} filas a {}"), &[&view.rows.len(), &file.display()]),
         Err(e) => format!("{e:#}"),
     })
 }
@@ -468,9 +469,9 @@ fn toolbar(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State, 
     let columns: Vec<usize> = (0..r.columns.len()).filter(|c| !state.hidden.contains(c)).collect();
     let o = &mut state.options;
     ui.horizontal_wrapped(|ui| {
-        let filter = egui::TextEdit::singleline(&mut o.filter).hint_text("Filtrar filas").desired_width(160.0);
+        let filter = egui::TextEdit::singleline(&mut o.filter).hint_text(tr("Filtrar filas")).desired_width(160.0);
         changed |= ui.add(filter).changed();
-        ui.menu_button("Agrupar", |ui| {
+        ui.menu_button(tr("Agrupar"), |ui| {
             for (c, name) in r.columns.iter().enumerate() {
                 let mut on = o.groups.contains(&c);
                 if ui.checkbox(&mut on, name).changed() {
@@ -479,12 +480,12 @@ fn toolbar(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State, 
                 }
             }
         });
-        ui.menu_button("Totales", |ui| {
+        ui.menu_button(tr("Totales"), |ui| {
             for (c, name) in r.columns.iter().enumerate() {
                 ui.menu_button(name, |ui| totals_menu(ui, o, c, &mut changed));
             }
         });
-        ui.menu_button("Columnas", |ui| {
+        ui.menu_button(tr("Columnas"), |ui| {
             for (c, name) in r.columns.iter().enumerate() {
                 let mut on = !state.hidden.contains(&c);
                 if ui.checkbox(&mut on, name).changed() && !state.hidden.remove(&c) {
@@ -493,21 +494,21 @@ fn toolbar(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State, 
             }
         });
         let cell = state.selected.and_then(|(row, c)| Some((c, r.rows.get(row)?.get(c)?.as_deref()?)));
-        if ui.add_enabled(cell.is_some(), egui::Button::new("Ver celda")).clicked() {
+        if ui.add_enabled(cell.is_some(), egui::Button::new(tr("Ver celda"))).clicked() {
             state.viewer = cell.map(|(c, v)| Viewer::new(r.columns[c].clone(), v));
         }
-        if ui.add_enabled(cell.is_some(), egui::Button::new("Copiar celda")).clicked() {
+        if ui.add_enabled(cell.is_some(), egui::Button::new(tr("Copiar celda"))).clicked() {
             ui.ctx().copy_text(cell.map_or_else(String::new, |(_, v)| v.to_string()));
         }
         if let Some(view) = &state.view {
-            if ui.button("Copiar como CSV").clicked() {
+            if ui.button(tr("Copiar como CSV")).clicked() {
                 ui.ctx().copy_text(to_csv(r, view, &columns));
             }
-            if ui.button("Copiar como INSERT").on_hover_text("Para la tabla «tabla»: cambie el nombre al pegar").clicked() {
+            if ui.button("Copiar como INSERT").on_hover_text(tr("Para la tabla «tabla»: cambie el nombre al pegar")).clicked() {
                 let (headers, rows) = visible(r, view, &columns);
                 ui.ctx().copy_text(excel::to_inserts("tabla", &headers, &rows));
             }
-            if ui.button("Exportar vista…").on_hover_text("Excel, CSV o INSERT (el nombre del archivo es la tabla)").clicked() {
+            if ui.button(tr("Exportar vista…")).on_hover_text(tr("Excel, CSV o INSERT (el nombre del archivo es la tabla)")).clicked() {
                 *message = export(r, view, &columns);
             }
         }
@@ -522,7 +523,7 @@ fn toolbar(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State, 
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             if o.groups.is_empty() {
-                ui.weak("Arrastre aquí el encabezado de una columna para agrupar");
+                ui.weak(tr("Arrastre aquí el encabezado de una columna para agrupar"));
             }
             let mut ungroup = None;
             for &c in &o.groups {
@@ -640,9 +641,9 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
                 if grouped {
                     header.col(|ui| {
                         let arrow = if o.groups_descending { "⬇" } else { "⬆" };
-                        let title = egui::RichText::new(format!("Grupo {arrow}")).strong();
+                        let title = egui::RichText::new(fill(tr("Grupo {}"), &[&arrow])).strong();
                         let label = egui::Label::new(title).selectable(false).sense(egui::Sense::click());
-                        if ui.add(label).on_hover_text("Clic: invertir el orden de los grupos").clicked() {
+                        if ui.add(label).on_hover_text(tr("Clic: invertir el orden de los grupos")).clicked() {
                             o.groups_descending = !o.groups_descending;
                             changed = true;
                         }
@@ -680,14 +681,14 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
                             };
                             changed = true;
                         }
-                        response.on_hover_text("Clic: ordenar. Arrastrar: agrupar. Clic derecho: más opciones").context_menu(|ui| {
-                            if ui.button("Agrupar por esta columna").clicked() {
+                        response.on_hover_text(tr("Clic: ordenar. Arrastrar: agrupar. Clic derecho: más opciones")).context_menu(|ui| {
+                            if ui.button(tr("Agrupar por esta columna")).clicked() {
                                 toggle_group(o, c);
                                 changed = true;
                                 ui.close_menu();
                             }
-                            ui.menu_button("Totales", |ui| totals_menu(ui, o, c, &mut changed));
-                            if ui.button("Ocultar columna").clicked() {
+                            ui.menu_button(tr("Totales"), |ui| totals_menu(ui, o, c, &mut changed));
+                            if ui.button(tr("Ocultar columna")).clicked() {
                                 state.hidden.insert(c);
                                 ui.close_menu();
                             }
@@ -749,23 +750,23 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
                                 }
                             }
                             response.context_menu(|ui| {
-                                if editable && ui.button("Editar").clicked() {
-                                    clicks.begin = Some((Some(i), c));
-                                    ui.close_menu();
-                                }
-                                if editable && ui.button("Poner NULL").clicked() {
-                                    clicks.set = Some((Some(i), c, None));
-                                    ui.close_menu();
-                                }
-                                if ui.button("Ver celda").clicked() {
-                                    clicks.view = Some((i, c));
-                                    ui.close_menu();
-                                }
-                                if ui.button("Copiar").clicked() {
+                                if ui.button(tr("Copiar")).clicked() {
                                     ui.ctx().copy_text(value.clone().unwrap_or_default());
                                     ui.close_menu();
                                 }
-                                if ui.button("Filtrar por este valor").clicked() {
+                                if editable && ui.button(tr("Editar")).clicked() {
+                                    clicks.begin = Some((Some(i), c));
+                                    ui.close_menu();
+                                }
+                                if editable && ui.button(tr("Poner NULL")).clicked() {
+                                    clicks.set = Some((Some(i), c, None));
+                                    ui.close_menu();
+                                }
+                                if ui.button(tr("Ver celda")).clicked() {
+                                    clicks.view = Some((i, c));
+                                    ui.close_menu();
+                                }
+                                if ui.button(tr("Filtrar por este valor")).clicked() {
                                     equals = Some((c, value.clone()));
                                     ui.close_menu();
                                 }
@@ -784,7 +785,7 @@ fn table(ui: &mut egui::Ui, grid: egui::Id, r: &ResultSet, state: &mut State) ->
                     None => {
                         if grouped {
                             row.col(|ui| {
-                                ui.strong("Totales");
+                                ui.strong(tr("Totales"));
                             });
                         }
                         for &c in &columns {
@@ -831,18 +832,18 @@ pub fn show(ui: &mut egui::Ui, tab: u64, results: &[ResultSet], shown: &mut usiz
         let free = !state.edit.pending();
         ui.add_enabled_ui(free, |ui| ui.horizontal_wrapped(|ui| {
             for i in 0..results.len() {
-                if ui.selectable_value(shown, i, format!("Resultado {}", i + 1)).changed() {
+                if ui.selectable_value(shown, i, fill(tr("Resultado {}"), &[&(i + 1)])).changed() {
                     *state = State { can_edit: state.can_edit, ..Default::default() };
                 }
             }
         }));
     }
     let Some(r) = results.get(*shown) else {
-        ui.label("Sentencia ejecutada.");
+        ui.label(tr("Sentencia ejecutada."));
         return None;
     };
     if r.columns.is_empty() {
-        ui.label(format!("Sentencia ejecutada. Filas afectadas: {}", r.count));
+        ui.label(fill(tr("Sentencia ejecutada. Filas afectadas: {}"), &[&r.count]));
         return None;
     }
     // Al cambiar la agrupación solo queda abierto el grupo de la fila seleccionada.
@@ -868,16 +869,16 @@ pub fn show(ui: &mut egui::Ui, tab: u64, results: &[ResultSet], shown: &mut usiz
     ui.horizontal(|ui| {
         let matching = state.view.as_ref().map_or(0, |v| v.rows.len());
         ui.label(if matching == r.rows.len() {
-            format!("{} filas", r.count)
+            fill(tr("{} filas"), &[&r.count])
         } else {
-            format!("{matching} de {} filas", r.rows.len())
+            fill(tr("{} de {} filas"), &[&matching, &r.rows.len()])
         });
         if r.truncated() {
-            let warning = format!("cargadas {}: orden, grupos y totales solo consideran esas", r.rows.len());
+            let warning = fill(tr("cargadas {}: orden, grupos y totales solo consideran esas"), &[&r.rows.len()]);
             ui.colored_label(ui.visuals().warn_fg_color, warning);
         }
         let editable = state.can_edit && r.meta.as_ref().is_some_and(|m| m.source.is_some());
-        ui.weak(if editable { "Doble clic en una celda para editarla." } else { "Doble clic en una celda para verla." });
+        ui.weak(if editable { tr("Doble clic en una celda para editarla.") } else { tr("Doble clic en una celda para verla.") });
     });
     let generation = state.widths.as_ref().map_or(0, |w| w.0);
     ui.push_id((tab, *shown, generation), |ui| changed |= table(ui, grid, r, state));

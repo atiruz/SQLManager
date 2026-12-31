@@ -1,5 +1,6 @@
 //! Exportar e importar la configuración, y migrar la de la aplicación anterior
 //! (archivo `.reg`). Las contraseñas nunca se escriben ni se leen.
+use crate::i18n::{fill, tr};
 use super::favorites::{self, Favorite};
 use super::store::{Profile, Store};
 use super::templates::{self, Templates};
@@ -204,12 +205,12 @@ impl Config {
     }
 
     fn from_json(text: &str) -> Result<Self> {
-        let v: Value = serde_json::from_str(text).context("El archivo no es una configuración válida")?;
+        let v: Value = serde_json::from_str(text).context(tr("El archivo no es una configuración válida"))?;
         if v["format"] != FORMAT {
-            bail!("El archivo no es una configuración de SQLManager");
+            bail!(tr("El archivo no es una configuración de SQLManager"));
         }
         if v["version"].as_u64() != Some(1) {
-            bail!("El archivo es de una versión más nueva de SQLManager");
+            bail!(tr("El archivo es de una versión más nueva de SQLManager"));
         }
         let mut connections = Vec::new();
         for (i, c) in v["connections"].as_array().into_iter().flatten().enumerate() {
@@ -220,11 +221,11 @@ impl Config {
             let port = |name: &str, or: u16| u16::try_from(number(name, or.into())).unwrap_or(or);
             let (host, database) = (text("host", ""), text("database", ""));
             if host.is_empty() || database.is_empty() {
-                bail!("La conexión {} no indica servidor y base", i + 1);
+                bail!("{}", fill(tr("La conexión {} no indica servidor y base"), &[&(i + 1)]));
             }
             connections.push(Profile {
                 id: 0,
-                name: text("name", &format!("{database} en {host}")),
+                name: text("name", &fill(tr("{} en {}"), &[&database, &host])),
                 port: port("port", d.port),
                 user: text("user", &d.user),
                 ssl_mode: text("ssl_mode", &d.ssl_mode),
@@ -248,7 +249,7 @@ impl Config {
         }
         let templates = match &v["templates"] {
             Value::Null => None,
-            t => Some(Templates::from_json(&t.to_string()).context("Las plantillas del archivo no son válidas")?),
+            t => Some(Templates::from_json(&t.to_string()).context(tr("Las plantillas del archivo no son válidas"))?),
         };
         let favorites = favorites::from_json(&v["favorites"].to_string());
         let settings = SETTINGS
@@ -380,7 +381,7 @@ fn decode(bytes: &[u8]) -> Result<String> {
         [0xff, 0xfe, ..] => wide(true),
         [0xfe, 0xff, ..] => wide(false),
         _ => {
-            let text = std::str::from_utf8(bytes).context("No se reconoce la codificación del archivo")?;
+            let text = std::str::from_utf8(bytes).context(tr("No se reconoce la codificación del archivo"))?;
             text.trim_start_matches('\u{feff}').to_string()
         }
     })
@@ -570,7 +571,7 @@ fn from_reg(text: &str) -> Result<Config> {
         // El nombre automático «base on servidor» se pasa al de esta aplicación.
         let automatic = [format!("{database} on {host}"), format!("{database} on {host}:{port}")];
         if p.name.is_empty() || automatic.iter().any(|a| a.eq_ignore_ascii_case(&p.name)) {
-            p.name = format!("{database} en {}", super::store::address(host, port));
+            p.name = fill(tr("{} en {}"), &[&database, &super::store::address(host, port)]);
         }
         if kind.contains("ssh") {
             // Allí «Host» era el equipo SSH y la base se veía desde él.
@@ -599,28 +600,26 @@ fn from_reg(text: &str) -> Result<Config> {
             orphans += 1;
             continue;
         };
-        let title = titles.get(&key).cloned().unwrap_or_else(|| format!("Consulta {}", key.2 + 1));
+        let title = titles.get(&key).cloned().unwrap_or_else(|| fill(tr("Consulta {}"), &[&(key.2 + 1)]));
         let query = Query { title, sql: sql.replace('\r', ""), connection: Some(target.clone()) };
         if !config.queries.contains(&query) {
             config.queries.push(query);
         }
     }
     if orphans > 0 {
-        config.notes.push(format!("Se omitieron {orphans} consultas de bases que ya no están registradas."));
+        config.notes.push(fill(tr("Se omitieron {} consultas de bases que ya no están registradas."), &[&orphans]));
     }
     if config.connections.is_empty() && templates.is_empty() {
-        bail!("El archivo no contiene conexiones ni plantillas de la aplicación anterior");
+        bail!(tr("El archivo no contiene conexiones ni plantillas de la aplicación anterior"));
     }
     if passwords > 0 {
-        config.notes.push(format!(
-            "Las contraseñas de {passwords} conexiones están cifradas y no se trasladan: hay que escribirlas."
-        ));
+        config.notes.push(fill(tr("Las contraseñas de {} conexiones están cifradas y no se trasladan: hay que escribirlas."), &[&passwords]));
     }
     if tunnels > 0 {
-        config.notes.push(format!("Revise los datos del túnel SSH de {tunnels} conexiones."));
+        config.notes.push(fill(tr("Revise los datos del túnel SSH de {} conexiones."), &[&tunnels]));
     }
     if skipped > 0 {
-        config.notes.push(format!("Se omitieron {skipped} registros incompletos o con túnel HTTP."));
+        config.notes.push(fill(tr("Se omitieron {} registros incompletos o con túnel HTTP."), &[&skipped]));
     }
     if !templates.is_empty() {
         config.templates = Some(Templates { list: templates, case: templates::Case::AsIs });

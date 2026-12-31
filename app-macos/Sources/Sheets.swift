@@ -10,26 +10,26 @@ struct ConnectionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text("Registro de la base de datos").font(.headline)
+            Text(L("Registro de la base de datos")).font(.headline)
             Form {
-                TextField("Nombre del servidor", text: $profile.hostAlias)
-                TextField("Servidor", text: $profile.host)
-                TextField("Puerto", value: $profile.port, format: .number.grouping(.never))
-                TextField("Base de datos", text: $profile.database)
-                TextField("Usuario", text: $profile.user)
-                SecureField("Contraseña (vacía: se conserva)", text: $password)
+                TextField(L("Nombre del servidor"), text: $profile.hostAlias)
+                TextField(L("Servidor"), text: $profile.host)
+                TextField(L("Puerto"), value: $profile.port, format: .number.grouping(.never))
+                TextField(L("Base de datos"), text: $profile.database)
+                TextField(L("Usuario"), text: $profile.user)
+                SecureField(L("Contraseña (vacía: se conserva)"), text: $password)
                 Picker("SSL", selection: $profile.sslMode) {
                     ForEach(["disable", "prefer", "require", "verify-full"], id: \.self) { Text($0) }
                 }
-                Toggle("Confirmar transacciones manualmente", isOn: $profile.manualCommit)
-                Toggle("Mostrar esquemas del sistema", isOn: $profile.showSystem)
-                TunnelFields(profile: $profile, secret: $sshSecret, hint: "Contraseña o frase de la clave")
+                Toggle(L("Confirmar transacciones manualmente"), isOn: $profile.manualCommit)
+                Toggle(L("Mostrar esquemas del sistema"), isOn: $profile.showSystem)
+                TunnelFields(profile: $profile, secret: $sshSecret, hint: L("Contraseña o frase de la clave"))
             }
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Guardar") { if save() != nil { dismiss() } }
-                Button("Guardar y conectar") {
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Guardar")) { if save() != nil { dismiss() } }
+                Button(L("Guardar y conectar")) {
                     if let id = save() {
                         dismiss()
                         model.disconnect(id)
@@ -61,7 +61,7 @@ struct ObjectPane: View {
 
     private var pages: [String] {
         let d = window.description
-        return (window.object.kind == .sequence ? ["Propiedades"] : []) + (d.columns.isEmpty ? [] : ["Campos"]) + d.sections.map(\.title) + ["DDL"] + (d.dataQuery == nil ? [] : ["Datos"])
+        return (window.object.kind == .sequence ? [L("Propiedades")] : []) + (d.columns.isEmpty ? [] : [L("Campos")]) + d.sections.map(\.title) + ["DDL"] + (d.dataQuery == nil ? [] : [L("Datos")])
     }
 
     var body: some View {
@@ -74,25 +74,25 @@ struct ObjectPane: View {
             .labelsHidden()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
-                Button("Copiar DDL") {
+                Button(L("Copiar DDL")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(window.description.ddl, forType: .string)
                 }
-                Button("Abrir en consulta") { model.newTab(sql: window.description.ddl) }
+                Button(L("Abrir en consulta")) { model.newTab(sql: window.description.ddl) }
                 if window.object.kind == .table {
-                    Button("Modificar…") { model.designTable(window.conn, window.object) }
-                    Button("Copiar a…") { model.openCopy(window.conn, window.object) }
+                    Button(L("Modificar…")) { model.designTable(window.conn, window.object) }
+                    Button(L("Copiar a…")) { model.openCopy(window.conn, window.object) }
                 }
                 if window.object.hasRows {
-                    Button("Exportar…") {
+                    Button(L("Exportar…")) {
                         if let query = window.description.exportQuery { model.exportAll(window.conn, query) }
                     }
-                    .help("Todas las filas")
-                    Button("Cargar datos…") { model.loading = .init(conn: window.conn, object: window.object) }
-                    Button("Permisos…") { model.granting = .init(conn: window.conn, object: window.object) }
+                    .help(L("Todas las filas"))
+                    Button(L("Cargar datos…")) { model.loading = .init(conn: window.conn, object: window.object) }
+                    Button(L("Permisos…")) { model.granting = .init(conn: window.conn, object: window.object) }
                 }
                 Spacer()
-                Button("Cerrar ventana") { model.closeWindow(window) }
+                Button(L("Cerrar ventana")) { model.closeWindow(window) }
             }
         }
         .padding()
@@ -102,25 +102,25 @@ struct ObjectPane: View {
     }
 
     @ViewBuilder private var content: some View {
-        if window.page == "Campos" {
+        if window.page == L("Campos") {
             Table(window.description.columns.map(ColumnRow.init)) {
-                TableColumn("Campo", value: \.name)
-                TableColumn("Tipo", value: \.type)
-                TableColumn("Clave", value: \.key)
-                TableColumn("No nulo", value: \.notNull)
-                TableColumn("Por defecto", value: \.byDefault)
+                TableColumn(L("Campo"), value: \.name)
+                TableColumn(L("Tipo"), value: \.type)
+                TableColumn(L("Clave"), value: \.key)
+                TableColumn(L("No nulo"), value: \.notNull)
+                TableColumn(L("Por defecto"), value: \.byDefault)
             }
-        } else if window.page == "Propiedades" {
+        } else if window.page == L("Propiedades") {
             SequenceForm(window: window)
         } else if window.page == "DDL" && window.object.kind == .function {
             RoutineEditor(window: window)
         } else if window.page == "DDL" {
             SqlEditor(text: .constant(window.description.ddl), editable: false)
-        } else if window.page == "Datos" {
+        } else if window.page == L("Datos") {
             if let data = window.data {
                 ResultView(data: data)
             } else {
-                Text(window.dataError.isEmpty ? "Cargando…" : window.dataError).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(window.dataError.isEmpty ? L("Cargando…") : window.dataError).foregroundStyle(.secondary).textSelection(.enabled)
             }
         } else if let section = window.description.sections.first(where: { $0.title == window.page }) {
             ResultTable(data: GridModel(conn: window.conn, grid: ResultGrid(
@@ -131,7 +131,7 @@ struct ObjectPane: View {
     }
 
     private func loadData() {
-        guard window.page == "Datos", window.data == nil, let query = window.description.dataQuery else { return }
+        guard window.page == L("Datos"), window.data == nil, let query = window.description.dataQuery else { return }
         let conn = window.conn
         model.background({ try $0.preview(id: conn, statement: query) }) { result in
             switch result {
@@ -167,10 +167,10 @@ struct HistorySheet: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            TextField("Buscar en el historial", text: $search)
+            TextField(L("Buscar en el historial"), text: $search)
             List(Array(entries.enumerated()), id: \.offset) { _, entry in
                 VStack(alignment: .leading) {
-                    Text("\(entry.at) · \(entry.connection) · \(entry.rows) filas · \(entry.millis) ms")
+                    Text(L("{} · {} · {} filas · {} ms", entry.at, entry.connection, entry.rows, entry.millis))
                         .font(.caption)
                         .foregroundStyle(entry.error == nil ? Color.secondary : Color.red)
                     Text(entry.sql).lineLimit(3).font(.system(.callout, design: .monospaced))
@@ -179,9 +179,9 @@ struct HistorySheet: View {
                 .onTapGesture(count: 2) { model.openOffline(entry.sql); dismiss() }
             }
             HStack {
-                Text("Doble clic para abrir en una pestaña").foregroundStyle(.secondary)
+                Text(L("Doble clic para abrir en una pestaña")).foregroundStyle(.secondary)
                 Spacer()
-                Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
         }
         .padding()
@@ -214,26 +214,26 @@ struct TunnelFields: View {
     }
 
     var body: some View {
-        Picker("Túnel", selection: kind) {
-            Text("Sin túnel").tag(0)
+        Picker(L("Túnel"), selection: kind) {
+            Text(L("Sin túnel")).tag(0)
             Text("SSH").tag(1)
-            Text("Proxy HTTP").tag(2)
+            Text(L("Proxy HTTP")).tag(2)
         }
         if profile.sshEnabled && profile.httpTunnel {
-            TextField("Servidor proxy", text: $profile.sshHost)
-            TextField("Puerto del proxy", value: $profile.sshPort, format: .number.grouping(.never))
-            TextField("Usuario del proxy", text: $profile.sshUser)
-            SecureField("Contraseña del proxy", text: $secret)
-            Text("El proxy debe permitir CONNECT. Su contraseña viaja sin cifrar; active SSL para proteger los datos.")
+            TextField(L("Servidor proxy"), text: $profile.sshHost)
+            TextField(L("Puerto del proxy"), value: $profile.sshPort, format: .number.grouping(.never))
+            TextField(L("Usuario del proxy"), text: $profile.sshUser)
+            SecureField(L("Contraseña del proxy"), text: $secret)
+            Text(L("El proxy debe permitir CONNECT. Su contraseña viaja sin cifrar; active SSL para proteger los datos."))
                 .font(.caption).foregroundStyle(.secondary)
         } else if profile.sshEnabled {
-            TextField("Servidor SSH", text: $profile.sshHost)
-            TextField("Puerto SSH", value: $profile.sshPort, format: .number.grouping(.never))
-            TextField("Usuario SSH", text: $profile.sshUser)
-            Toggle("Usar clave privada", isOn: $profile.sshUseKey)
-            TextField("Ruta de la clave", text: $profile.sshKey)
+            TextField(L("Servidor SSH"), text: $profile.sshHost)
+            TextField(L("Puerto SSH"), value: $profile.sshPort, format: .number.grouping(.never))
+            TextField(L("Usuario SSH"), text: $profile.sshUser)
+            Toggle(L("Usar clave privada"), isOn: $profile.sshUseKey)
+            TextField(L("Ruta de la clave"), text: $profile.sshKey)
             SecureField(hint, text: $secret)
-            Toggle("Aceptar servidores SSH nuevos", isOn: $profile.sshAcceptNew)
+            Toggle(L("Aceptar servidores SSH nuevos"), isOn: $profile.sshAcceptNew)
         }
     }
 }

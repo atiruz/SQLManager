@@ -1,6 +1,6 @@
 [package]
 name = "app-core"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 
 [lib]
@@ -24,3 +24,5 @@ uniffi = "0.33.0"
 thiserror = "2.0.24"
 directories = "6.0.0"
 uppsala = "=0.12.4"
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+sha2 = "0.10"

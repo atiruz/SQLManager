@@ -1,4 +1,5 @@
 //! Edición de filas: genera el SQL de los cambios hechos en la rejilla.
+use crate::i18n::{tr};
 use super::{catalog::Column, db, sql};
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, BTreeSet};
@@ -37,7 +38,7 @@ pub fn page_query(schema: &str, table: &str, columns: &[Column], filter: &str, l
     }
     q += &format!(" LIMIT {limit} OFFSET {offset}");
     if sql::statements(&q).len() != 1 {
-        bail!("El filtro debe ser una sola condición");
+        bail!(tr("El filtro debe ser una sola condición"));
     }
     Ok(q)
 }
@@ -49,7 +50,7 @@ pub fn statements(schema: &str, table: &str, columns: &[Column], rows: &[Row], c
     let key: Vec<usize> = (0..columns.len()).filter(|&i| columns[i].primary_key).collect();
     let condition = |row: usize| -> Result<Vec<String>> {
         if key.is_empty() {
-            bail!("La tabla no tiene clave primaria: no se puede identificar la fila");
+            bail!(tr("La tabla no tiene clave primaria: no se puede identificar la fila"));
         }
         Ok(key.iter().map(|&c| format!("{} = {}", sql::ident(&columns[c].name), value(&rows[row][c]))).collect())
     };
@@ -103,7 +104,7 @@ pub async fn apply(session: &db::Session, statements: &[String], transactional: 
         // Al soltar la conexión sin COMMIT el servidor revierte todo.
         let result = db::run(&client, s, 0).await?;
         if one_row && result.iter().map(|r| r.count).sum::<u64>() != 1 {
-            bail!("Una fila cambió o ya no existe desde que se leyó; no se guardó nada. Recargue los datos.");
+            bail!(tr("Una fila cambió o ya no existe desde que se leyó; no se guardó nada. Recargue los datos."));
         }
     }
     if transactional {

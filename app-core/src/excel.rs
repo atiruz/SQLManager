@@ -1,4 +1,5 @@
 //! Lectura y escritura de hojas de cálculo.
+use crate::i18n::{fill, tr};
 use anyhow::{bail, Context, Result};
 use calamine::{Data, Reader};
 use rust_xlsxwriter::{Format, Workbook};
@@ -23,7 +24,7 @@ fn safe_number(s: &str) -> Option<f64> {
 /// Escribe un .xlsx. Una columna es numérica solo si todos sus valores lo son.
 pub fn write_xlsx(file: &Path, headers: &[&str], rows: &[Vec<Option<&str>>]) -> Result<()> {
     if rows.len() >= 1_048_576 || headers.len() > 16_384 {
-        bail!("Excel admite como máximo 1.048.575 filas y 16.384 columnas; exporte a CSV");
+        bail!(tr("Excel admite como máximo 1.048.575 filas y 16.384 columnas; exporte a CSV"));
     }
     let numeric: Vec<bool> = (0..headers.len())
         .map(|c| rows.iter().filter_map(|r| r[c]).all(|v| safe_number(v).is_some()))
@@ -44,11 +45,11 @@ pub fn write_xlsx(file: &Path, headers: &[&str], rows: &[Vec<Option<&str>>]) -> 
                 // Siempre como texto: un valor "=..." no se vuelve fórmula.
                 None => sheet
                     .write_string(r, c16, *value)
-                    .with_context(|| format!("Fila {r}, columna «{}»: no cabe en Excel", headers[c]))?,
+                    .with_context(|| fill(tr("Fila {}, columna «{}»: no cabe en Excel"), &[&r, &headers[c]]))?,
             };
         }
     }
-    book.save(file).with_context(|| format!("No se pudo guardar {}", file.display()))
+    book.save(file).with_context(|| fill(tr("No se pudo guardar {}"), &[&file.display()]))
 }
 
 pub fn sheet_names(file: &Path) -> Result<Vec<String>> {
@@ -64,7 +65,7 @@ fn text(cell: &Data) -> Result<Option<String>> {
         Data::Int(i) => Some(i.to_string()),
         Data::Bool(b) => Some(b.to_string()),
         Data::DateTime(d) => {
-            let when = d.as_datetime().context("Fecha no válida en la hoja")?;
+            let when = d.as_datetime().context(tr("Fecha no válida en la hoja"))?;
             // "AAAA-MM-DD HH:MM:SS"; se recorta según lo que tenga la celda.
             let full = when.to_string();
             let (date, time) = full.split_once(' ').unwrap_or((full.as_str(), ""));
@@ -77,7 +78,7 @@ fn text(cell: &Data) -> Result<Option<String>> {
             })
         }
         Data::DateTimeIso(s) | Data::DurationIso(s) => Some(s.clone()),
-        Data::Error(e) => bail!("La hoja tiene una celda con error: {e}"),
+        Data::Error(e) => bail!("{}", fill(tr("La hoja tiene una celda con error: {}"), &[&e])),
     })
 }
 
@@ -86,7 +87,7 @@ fn text(cell: &Data) -> Result<Option<String>> {
 pub fn read_sheet(file: &Path, sheet: &str) -> Result<(Vec<String>, Vec<Row>)> {
     let range = calamine::open_workbook_auto(file)?.worksheet_range(sheet)?;
     let mut lines = range.rows();
-    let Some(first) = lines.next() else { bail!("La hoja está vacía") };
+    let Some(first) = lines.next() else { bail!(tr("La hoja está vacía")) };
     let mut headers = Vec::new();
     for cell in first {
         headers.push(text(cell)?.unwrap_or_default().trim().to_string());
@@ -104,7 +105,7 @@ pub fn read_sheet(file: &Path, sheet: &str) -> Result<(Vec<String>, Vec<Row>)> {
         rows.iter_mut().for_each(|r| r.truncate(headers.len()));
     }
     if headers.is_empty() || headers.iter().any(String::is_empty) {
-        bail!("La primera fila debe nombrar todas las columnas");
+        bail!(tr("La primera fila debe nombrar todas las columnas"));
     }
     Ok((headers, rows))
 }

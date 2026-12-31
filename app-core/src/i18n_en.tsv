@@ -1,0 +1,1052 @@
+\n\n-- Solo en el destino. Quite el comentario a lo que quiera borrar.\n	\n\n-- Only in the destination. Uncomment what you want to drop.\n
+\nConéctese una vez con ssh desde la terminal para comprobar la clave, o marque «Aceptar la clave de un servidor nuevo».	\nConnect once with ssh from the terminal to check the key, or check «Accept the key of a new server».
+\nEl XML no declara el espacio de nombres; se validó como si tuviera «{}».	\nThe XML does not declare the namespace; it was validated as if it had «{}».
+\nFalta el archivo {}.	\nMissing file {}.
+  (abierta a todos)	  (open to everyone)
+  (coste {}, filas est. {}	  (cost {}, est. rows {}
+ en {}	 on {}
+ usando {}	 using {}
+ vía {}	 via {}
+ | reales {}, {} ms, {} vueltas	 | actual {} rows, {} ms, {} loops
+ · {} en {}	 · {} on {}
+(sin nombre)	(unnamed)
++ Grupo	+ Group
++ Nueva	+ New
++ Usuario	+ User
+-1: sin límite	-1: no limit
+. Cambió el nombre o los argumentos: es otra función y la original se conserva	. The name or arguments changed: it is another function and the original is kept
+. No se copiaron {} claves foráneas	. {} foreign keys were not copied
+. No se guardó ningún cambio	. No changes were saved
+1 base	1 database
+< Anteriores	< Previous
+< Atrás	< Back
+AAAA-MM-DD (vacío: siempre)	YYYY-MM-DD (empty: always)
+Abrir	Open
+Abrir el objeto subrayado en el editor	Open the underlined object in the editor
+Abrir en consulta	Open in query
+Abrir en el editor	Open in the editor
+Abrir en una consulta	Open in a query
+Abrir script en el editor	Open script in the editor
+Abrir ventana de consultas	Open query window
+Acceso a bases del servidor	Access to databases of the server
+Acción, base de datos u objeto…	Action, database or object…
+Aceptar	OK
+Aceptar la clave de un servidor nuevo sin preguntar	Accept the key of a new server without asking
+Aceptar servidores SSH nuevos	Accept new SSH servers
+Acerca de SQLManager	About SQLManager
+Acercar	Zoom in
+Acierto de caché	Cache hit ratio
+Activa	Active
+Actividad	Activity
+Actividad actual	Current activity
+Actividad del servidor	Server activity
+Actividad y bloqueos…	Activity and locks…
+Actualizar	Refresh
+Actualizar lista	Refresh list
+Actualizar objetos	Refresh objects
+Administración	Administration
+Administrador de bases de datos PostgreSQL.	PostgreSQL database manager.
+Administrador de bases de datos PostgreSQL.\nRevisión {}\n\nAplicación hecha por Victor Rommel Zurita.	PostgreSQL database manager.\nRevision {}\n\nApplication made by Victor Rommel Zurita.
+Administrador de registros	Registration manager
+Administrar registros…	Manage registrations…
+Administrar…	Manage…
+Agregar columna	Add column
+Agrupar	Group
+Agrupar los resultados por esa columna	Group the results by that column
+Agrupar por esta columna	Group by this column
+Ajustes	Settings
+Al actualizar	On update
+Al borrar	On delete
+Al confirmar	On commit
+Al renombrar, PostgreSQL borra las contraseñas guardadas como MD5.	On rename, PostgreSQL deletes passwords stored as MD5.
+Al terminar la sentencia en curso	When the current statement finishes
+Alejar	Zoom out
+Alias del servidor	Server alias
+Altas: {} · bajas: {}	Added: {} · removed: {}
+Amarillo	Yellow
+Analizando…	Analyzing…
+Analizar	Analyze
+Analizar (EXPLAIN ANALYZE)	Analyze (EXPLAIN ANALYZE)
+Analizar estadísticas	Analyze statistics
+Analizar estadísticas (ANALYZE)…	Analyze statistics (ANALYZE)…
+Anterior	Previous
+Anterior (Shift+Enter)	Previous (Shift+Enter)
+Análisis	Analysis
+Aplicación hecha por Victor Rommel Zurita.	Application made by Victor Rommel Zurita.
+Aplicar cambios	Apply changes
+Aplicar cambios a los datos	Apply data changes
+Aplique o descarte los cambios del editor de datos abierto	Apply or discard the changes in the open data editor
+Archivo	File
+Archivo de clave	Key file
+Archivo de script SQL	SQL script file
+Arrastrar un encabezado	Drag a header
+Arrastre aquí el encabezado de una columna para agrupar	Drag a column header here to group
+Arrastre aquí la cabecera de una columna para agrupar	Drag a column header here to group
+Atajos de teclado	Keyboard shortcuts
+Ayuda	Help
+Azul	Blue
+Añadir fila	Add row
+Añadir filas si la tabla ya existe	Add rows if the table already exists
+Añadir grupo…	Add group…
+Añadir usuario…	Add user…
+Aún no hay favoritas.	There are no favorites yet.
+Aún no hay resultados	No results yet
+Aún no se ha conectado a ninguna base. Elija una en el árbol con doble clic.	You have not connected to any database yet. Pick one in the tree with a double-click.
+Base a la que conectar; con varias, solo se usa para leer la lista	Database to connect to; with several, it is only used to read the list
+Base de datos	Database
+Base de datos «{}» creada	Database «{}» created
+Base de datos «{}» eliminada	Database «{}» dropped
+Base inicial	Initial database
+Bases de datos de {}	Databases of {}
+Bloquea la tabla mientras dura.	Locks the table while it runs.
+Bloquea las escrituras mientras dura.	Blocks writes while it runs.
+Bloqueos	Locks
+Borrar	Delete
+Borrar / recuperar fila	Delete / restore row
+Borrar consultas	Delete queries
+Borrar esta consulta	Delete this query
+Borrar historial	Delete history
+Borrar todas las consultas	Delete all queries
+Buscar	Find
+Buscar  ⌘K	Search  ⌘K
+Buscar acciones	Search actions
+Buscar acciones…	Search actions…
+Buscar acciones…  Ctrl+K	Search actions…  Ctrl+K
+Buscar acciones…  ⌘K	Search actions…  ⌘K
+Buscar base u objeto	Search database or object
+Buscar en el SQL	Search in the SQL
+Buscar en el historial	Search the history
+Buscar en la base	Search the database
+Buscar en la base…	Search the database…
+Buscar y reemplazar	Find and replace
+Buscar y reemplazar (⌘/Ctrl+F)	Find and replace (⌘/Ctrl+F)
+Buscar · {}	Search · {}
+Caché	Cache
+Cada ejecución añade resultados en vez de reemplazarlos	Each run adds results instead of replacing them
+Cambiar el siguiente valor puede repetir números ya usados y provocar claves duplicadas.	Changing the next value can repeat numbers already used and cause duplicate keys.
+Cambiar nombre	Rename
+Cambiar nombre…	Rename…
+Cambiar permisos	Change permissions
+Cambiar propietario de objetos	Change object owner
+Cambios aplicados	Changes applied
+Cambios sin compilar	Uncompiled changes
+Cambios sin guardar	Unsaved changes
+Cambió el nombre o los argumentos: se creará otra función y la original se conserva.	The name or arguments changed: another function will be created and the original is kept.
+Campo	Column
+Campo referido	Referenced column
+Campos	Columns
+Campos ({})	Columns ({})
+Campos referidos	Referenced columns
+Cancelar	Cancel
+Cancelar consulta…	Cancel query…
+Carga en la rejilla	Grid loading
+Cargando…	Loading…
+Cargar	Load
+Cargar como máximo	Load at most
+Cargar datos	Load data
+Cargar datos…	Load data…
+Cargar todas las filas	Load all rows
+Celda · {}	Cell · {}
+Cerrar	Close
+Cerrar SQLManager	Close SQLManager
+Cerrar el plan	Close the plan
+Cerrar ventana	Close window
+Cerrar y descartar	Close and discard
+Ciclo	Cycle
+Cifra si el servidor lo admite; no verifica su identidad.	Encrypts if the server allows it; does not verify its identity.
+Claro	Light
+Clave	Key
+Clave foránea	Foreign key
+Clave primaria	Primary key
+Claves foráneas	Foreign keys
+Claves foráneas ({})	Foreign keys ({})
+Clic: invertir el orden de los grupos	Click: reverse the order of the groups
+Clic: ordenar. Arrastrar: agrupar. Clic derecho: más opciones	Click: sort. Drag: group. Right-click: more options
+Columna	Column
+Columnas	Columns
+Columnas (ninguna marcada = todas)	Columns (none checked = all)
+Combinaciones que se expanden con un espacio	Abbreviations that expand with a space
+Combinación	Abbreviation
+Comentario	Comment
+Compara esquemas, tablas, columnas, restricciones, índices, secuencias, vistas y funciones.	Compares schemas, tables, columns, constraints, indexes, sequences, views and functions.
+Compara esquemas, tablas, columnas, restricciones, índices, secuencias, vistas y funciones. Para elegir otra base, conéctela antes.	Compares schemas, tables, columns, constraints, indexes, sequences, views and functions. To choose another database, connect it first.
+Comparación	Comparison
+Comparar	Compare
+Comparar bases	Compare databases
+Comparar bases…	Compare databases…
+Compilada y guardada.	Compiled and saved.
+Compilada. Como cambió el nombre o los argumentos, se creó otra función; esta sigue igual.	Compiled. Since the name or arguments changed, another function was created; this one is unchanged.
+Compilar	Compile
+Compilar función	Compile function
+Compilar secuencia	Compile sequence
+Compilar…	Compile…
+Comprobación	Check
+Comprobar (F9)	Check (F9)
+Comprobar formato	Check format
+Comprueba la sintaxis sin guardar (F9 o ⌘/Ctrl+F9)	Checks the syntax without saving (F9 or ⌘/Ctrl+F9)
+Condición	Condition
+Condición WHERE	WHERE condition
+Conectado a	Connected to
+Conectado a PostgreSQL {}	Connected to PostgreSQL {}
+Conectando a {}…	Connecting to {}…
+Conectando…	Connecting…
+Conectar	Connect
+Conectar a la base	Connect to database
+Conectar la base marcada en el árbol	Connect the database marked in the tree
+Conecte una base de datos	Connect a database
+Conecte una base de datos primero	Connect a database first
+Conexiones	Connections
+Conexiones registradas: {}	Registered connections: {}
+Conexiones: {} ({} ya registradas)	Connections: {} ({} already registered)
+Conexiones: {} ({} ya registradas: se conservan y reciben lo suyo)	Connections: {} ({} already registered: they are kept and receive their items)
+Conexión	Connection
+Conexión correcta: PostgreSQL {}	Connection OK: PostgreSQL {}
+Conexión guardada	Connection saved
+Configuración	Settings
+Configuración (.json o .reg)	Settings (.json or .reg)
+Configuración de SQLManager (.json) o de la aplicación anterior (.reg)	SQLManager settings (.json) or from the previous application (.reg)
+Configuración exportada a {}	Settings exported to {}
+Configuración modificada	Modified settings
+Confirmar	Commit
+Confirmar cambios	Confirm changes
+Confirmar eliminación	Confirm removal
+Confirmar fila	Confirm row
+Confirmar transacciones manualmente	Commit transactions manually
+Confirmar transacción	Commit transaction
+Confirmar y guardar	Confirm and save
+Confirmar: borrar todo	Confirm: delete all
+Confirmar: quitar {} registros	Confirm: remove {} registrations
+Confirme la fila en edición y quite la agrupación	Confirm the row being edited and remove the grouping
+Confirme o cancele la fila en edición	Confirm or cancel the row being edited
+Confirme o cancele la fila en edición antes de cambiar otra	Confirm or cancel the row being edited before changing another
+Confirme o cancele la fila en edición antes de cerrar la ventana	Confirm or cancel the row being edited before closing the window
+Confirme o cancele la fila en edición antes de ejecutar otra consulta	Confirm or cancel the row being edited before running another query
+Conservar resultados	Keep results
+Constructor de consultas	Query builder
+Constructor…	Query builder…
+Consulta	Query
+Consulta {}	Query {}
+Consultas	Queries
+Consultas ejecutadas	Executed queries
+Consultas favoritas	Favorite queries
+Consultas favoritas: {}	Favorite queries: {}
+Consultas favoritas…	Favorite queries…
+Consultas y ventanas: {}	Queries and windows: {}
+Consultas y ventanas: {} pestañas y {} fichas (se añaden a las que haya)	Queries and windows: {} tabs and {} object windows (added to the existing ones)
+Consultas · {} en {}	Queries · {} on {}
+Consultas, datos y análisis para PostgreSQL	Queries, data and analysis for PostgreSQL
+Conteo	Count
+Contexto	Context
+Contraseña	Password
+Contraseña (vacía: la guardada)	Password (empty: the saved one)
+Contraseña (vacía: se conserva)	Password (empty: kept)
+Contraseña SSH	SSH password
+Contraseña del proxy	Proxy password
+Contraseña guardada	Password saved
+Contraseña guardada en {} conexiones	Password saved in {} connections
+Contraseña nueva	New password
+Contraseña nueva (vacía: no cambia)	New password (empty: unchanged)
+Contraseña o frase de la clave	Password or key passphrase
+Contraseña o frase de la clave (vacía: no cambia)	Password or key passphrase (empty: unchanged)
+Contraseña para sus bases…	Password for its databases…
+Contraseñas por servidor	Passwords by server
+Contraseñas por servidor…	Passwords by server…
+Contraseñas…	Passwords…
+Conéctese a una base de datos para abrir la consulta	Connect to a database to open the query
+Copia columnas, claves, índices y filas. No copia claves foráneas, disparadores ni permisos.	Copies columns, keys, indexes and rows. Does not copy foreign keys, triggers or permissions.
+Copia columnas, claves, índices y filas. No copia claves foráneas, disparadores ni permisos. El destino debe estar conectado.	Copies columns, keys, indexes and rows. Does not copy foreign keys, triggers or permissions. The destination must be connected.
+Copiadas {} filas a {}	Copied {} rows to {}
+Copiar	Copy
+Copiar DDL	Copy DDL
+Copiar a otra conexión…	Copy to another connection…
+Copiar a…	Copy to…
+Copiar celda	Copy cell
+Copiar como CSV	Copy as CSV
+Copiar de…	Copy from…
+Copiar la lista como CSV	Copy the list as CSV
+Copiar tabla a otra conexión	Copy table to another connection
+Copiar texto	Copy text
+Copiar {}.{}	Copy {}.{}
+Copias	Copies
+Correcto	OK
+Correcto: el XML cumple el esquema «{}».{}	OK: the XML complies with the schema «{}».{}
+Correcto: {} filas en {} ms	OK: {} rows in {} ms
+Crea bases	Creates databases
+Crea roles	Creates roles
+Crear	Create
+Crear base de datos	Create database
+Crear base de datos…	Create database…
+Crear base de datos… ({})	Create database… ({})
+Cree una con «Nueva consulta» o ⌘N.	Create one with «New query» or ⌘N.
+Cíclica	Cycle
+Código	Code
+Datos	Data
+Datos de {}.{}	Data of {}.{}
+Definición	Definition
+Deja en NULL la celda marcada	Sets the marked cell to NULL
+Del sistema	System
+Delimitador no válido	Invalid delimiter
+Depende de	Depends on
+Depende de él	Depends on it
+Dependencias	Dependencies
+Dependencias ({})	Dependencies ({})
+Desactivado: solo se ve el resultado de la última ejecución.\nActivado: se van sumando los de todas.	Off: only the result of the last run is shown.\nOn: results of all runs accumulate.
+Descartar	Discard
+Descartar cambios	Discard changes
+Descartar y cerrar	Discard and close
+Descendente	Descending
+Desconectado	Disconnected
+Desconectado: la transacción sin confirmar se revirtió	Disconnected: the uncommitted transaction was rolled back
+Desconectar	Disconnect
+Desconectar de la base	Disconnect from database
+Desconectar la base (cierra todas sus ventanas)	Disconnect the database (closes all its windows)
+Desconectar la base activa	Disconnect the active database
+Desconectar todas	Disconnect all
+Descripción	Description
+Deshacer cambios	Undo changes
+Desmarcar inexistentes	Uncheck missing
+Desmarcar todas	Uncheck all
+Destino	Destination
+Destino (lo que se cambiaría)	Destination (what would change)
+Destino: {}.{} · {}	Destination: {}.{} · {}
+Detalle	Detail
+Detener	Stop
+Detener sesión	Stop session
+Detenerse en el primer error	Stop at the first error
+Detenido por el usuario	Stopped by the user
+Devuelve un conjunto (SETOF / TABLE)	Returns a set (SETOF / TABLE)
+Devuelve un valor	Returns a value
+Diagrama	Diagram
+Diagrama de la base	Database diagram
+Diagrama del esquema	Schema diagram
+Diagrama · {} · {}	Diagram · {} · {}
+Diferible	Deferrable
+Difiere la	Differs: 
+Disparador	Trigger
+Disparadores	Triggers
+Disparadores ({})	Triggers ({})
+Doble clic	Double-click
+Doble clic / Enter	Double-click / Enter
+Doble clic en la base o «Nueva consulta» para volver a abrirla.	Double-click the database or «New query» to open it again.
+Doble clic en una celda para editarla.	Double-click a cell to edit it.
+Doble clic en una celda para verla.	Double-click a cell to view it.
+Doble clic en una conexión para abrirla	Double-click a connection to open it
+Doble clic para abrir en una pestaña	Double-click to open in a tab
+Doble clic para cambiar el nombre	Double-click to rename
+EXPLAIN ANALYZE: ejecuta la sentencia y revierte la transacción (las secuencias sí avanzan)	EXPLAIN ANALYZE: runs the statement and rolls back the transaction (sequences do advance)
+EXPLAIN sin ejecutar	EXPLAIN without running
+Editar	Edit
+Editar datos…	Edit data…
+Editar o renombrar…	Edit or rename…
+Editar registro…	Edit registration…
+Editar servidor	Edit server
+Editar servidor…	Edit server…
+Editar · {}	Edit · {}
+Ejecutando en el servidor…	Running on the server…
+Ejecutando…	Running…
+Ejecutar	Run
+Ejecutar (F9)	Run (F9)
+Ejecutar archivo de script	Run script file
+Ejecutar archivo de script…	Run script file…
+Ejecutar en	Run on
+Ejecutar en una transacción y confirmar a mano	Run inside a transaction and commit manually
+Ejecutar la consulta o solo lo seleccionado	Run the query or only the selection
+Ejecutar selección	Run selection
+Ejecutar todo o lo seleccionado (F9)	Run everything or the selection (F9)
+El XML está bien formado.	The XML is well formed.
+El XML no está bien formado.\n{}	The XML is not well formed.\n{}
+El archivo es de una versión más nueva de SQLManager	The file comes from a newer version of SQLManager
+El archivo no contiene conexiones ni plantillas de la aplicación anterior	The file contains no connections or templates from the previous application
+El archivo no es una configuración de SQLManager	The file is not a SQLManager configuration
+El archivo no es una configuración válida	The file is not a valid configuration
+El archivo no tiene cabecera	The file has no header
+El archivo tiene órdenes de psql (empiezan con \\). Ejecútelo con psql.	The file has psql commands (they start with \\). Run it with psql.
+El archivo usa COPY … FROM stdin. Ejecútelo con psql o genere el volcado con INSERT.	The file uses COPY … FROM stdin. Run it with psql or generate the dump with INSERT.
+El esquema reúne más de {} archivos	The schema gathers more than {} files
+El esquema tiene {} tablas; el diagrama admite hasta {}	The schema has {} tables; the diagram supports up to {}
+El esquema y el nombre son obligatorios	Schema and name are required
+El filtro debe ser una sola condición	The filter must be a single condition
+El llavero de PgManagerRT no se puede leer	The PgManagerRT keychain cannot be read
+El objeto ya no existe	The object no longer exists
+El proxy cerró la conexión	The proxy closed the connection
+El proxy debe permitir CONNECT hasta el «Servidor» y «Puerto» de la base.	The proxy must allow CONNECT to the database «Server» and «Port».
+El proxy debe permitir CONNECT. Su contraseña viaja sin cifrar; active SSL para proteger los datos.	The proxy must allow CONNECT. Its password travels unencrypted; enable SSL to protect the data.
+El proxy no abrió la conexión: {}	The proxy did not open the connection: {}
+El proxy no respondió a tiempo	The proxy did not respond in time
+El proxy rechazó el usuario o la contraseña	The proxy rejected the user or password
+El resultado es de solo lectura	The result is read-only
+El servidor no devolvió un plan	The server returned no plan
+El texto se inserta	The text is inserted
+El texto termina antes de tiempo	The text ends too soon
+El túnel SSH falló: {}	The SSH tunnel failed: {}
+El túnel SSH no respondió a tiempo	The SSH tunnel did not respond in time
+El «Servidor» y «Puerto» de la base se resuelven desde el servidor SSH.	The database «Server» and «Port» are resolved from the SSH server.
+Elegir archivo…	Choose file…
+Elegir…	Choose…
+Elija primero una base en el árbol	Choose a database in the tree first
+Eliminar	Remove
+Eliminar base de datos	Drop database
+Eliminar base de datos «{}»…	Drop database «{}»…
+Eliminar base de datos…	Drop database…
+Eliminar definitivamente	Delete permanently
+Eliminar fila	Delete row
+Eliminar registro	Remove registration
+Eliminar registro…	Remove registration…
+Eliminar rol	Delete role
+Eliminar…	Delete…
+Escriba el nombre de la base para confirmar:	Type the database name to confirm:
+Escriba la combinación y un espacio en el editor para insertar su texto.	Type the abbreviation and a space in the editor to insert its text.
+Escriba una consulta y pulse F9	Write a query and press F9
+Espere a que termine antes de cerrar la ventana	Wait for it to finish before closing the window
+Espere a que termine la consulta, o cancélela, antes de cerrar la pestaña	Wait for the query to finish, or cancel it, before closing the tab
+Espere a que termine la operación en curso	Wait for the current operation to finish
+Esquema	Schema
+Esquema XSD	XSD schema
+Esquema XSD con el que validar	XSD schema to validate with
+Esta ventana tiene cambios sin guardar ni compilar. Si cierra, se pierden.	This window has changes not saved or compiled. If you close it, they are lost.
+Este esquema no tiene tablas.	This schema has no tables.
+Estimación desviada x{}: pruebe ANALYZE sobre la tabla	Estimate off by x{}: try ANALYZE on the table
+Excel (.xlsx, .xls), OpenDocument (.ods) o CSV	Excel (.xlsx, .xls), OpenDocument (.ods) or CSV
+Excel admite como máximo 1.048.575 filas y 16.384 columnas; exporte a CSV	Excel allows at most 1,048,575 rows and 16,384 columns; export to CSV
+Excel o CSV	Excel or CSV
+Exige cifrado y verifica el certificado y el nombre del servidor.	Requires encryption and verifies the certificate and server name.
+Exige cifrado; no verifica la identidad del servidor.	Requires encryption; does not verify the server identity.
+Exportad	Exported
+Exportadas {} conexiones a {} (sin contraseñas)	Exported {} connections to {} (without passwords)
+Exportadas {} filas a {}	Exported {} rows to {}
+Exportado a {}	Exported to {}
+Exportando…	Exporting…
+Exportar	Export
+Exportar configuración…	Export settings…
+Exportar todo…	Export all…
+Exportar vista…	Export view…
+Exportar…	Export…
+Expresión	Expression
+Extensiones	Extensions
+Extensiones…	Extensions…
+F9 (también ⌘/Ctrl+Enter o F5)	F9 (also ⌘/Ctrl+Enter or F5)
+F9 ejecuta la consulta, o solo lo que tenga seleccionado.	F9 runs the query, or only what you have selected.
+Falta el esquema {}	Missing schema {}
+Falta la	Missing: 
+Falta la secuencia {}	Missing sequence {}
+Falta la tabla {}	Missing table {}
+Favoritas…	Favorites…
+Favoritos: {}	Favorites: {}
+Fecha	Date
+Fecha no válida en la hoja	Invalid date in the sheet
+Fila	Row
+Fila actualizada	Row updated
+Fila añadida	Row added
+Fila eliminada	Row deleted
+Fila guardada	Row saved
+Fila modificada sin guardar	Unsaved modified row
+Fila nueva sin guardar	Unsaved new row
+Fila recargada	Row reloaded
+Fila {}, columna «{}»: no cabe en Excel	Row {}, column «{}»: does not fit in Excel
+Filas afectadas: {}	Rows affected: {}
+Filas devueltas: {}	Rows returned: {}
+Filas devueltas: {} (se muestran {})	Rows returned: {} ({} shown)
+Filtrar	Filter
+Filtrar filas	Filter rows
+Filtrar por este valor	Filter by this value
+Finalizar	Finish
+Formatear	Format
+Formatear el SQL	Format the SQL
+Foránea	Foreign
+Frase de la clave	Key passphrase
+Funciones	Functions
+Función	Function
+Función compilada	Function compiled
+Función guardada	Function saved
+Función o procedimiento	Function or procedure
+Función que devuelve un conjunto (SETOF / TABLE)	Function that returns a set (SETOF / TABLE)
+Función que devuelve un valor	Function that returns a value
+Grupo	Group
+Grupo nuevo	New group
+Grupo {}	Group {}
+Guardado	Saved
+Guardado en {}	Saved to {}
+Guardado. Los datos de conexión se aplican al reconectar	Saved. The connection data applies on reconnect
+Guardar	Save
+Guardar contraseñas en el llavero	Save passwords in the keychain
+Guardar en archivo…	Save to file…
+Guardar en el llavero las contraseñas nuevas	Save the new passwords in the keychain
+Guardar la consulta actual	Save the current query
+Guardar la fila (⌘/Ctrl+S)	Save the row (⌘/Ctrl+S)
+Guardar rol	Save role
+Guardar servidor	Save server
+Guardar y conectar	Save and connect
+Hay cambios sin aplicar: revise el SQL o use «Descartar y cerrar»	There are unapplied changes: review the SQL or use «Discard and close»
+Hay cambios sin guardar en una ventana abierta: se perderán.	There are unsaved changes in an open window: they will be lost.
+Hay cambios sin guardar: guárdelos o use «Descartar y cerrar»	There are unsaved changes: save them or use «Discard and close»
+Hay una consulta en ejecución.	A query is running.
+Hereda	Inherits
+Hereda los permisos de sus grupos	Inherits the permissions of its groups
+Herramientas	Tools
+Historial	History
+Historial…	History…
+Hoja	Sheet
+Hora	Time
+Imagen	Image
+Importado	Imported
+Importado: {} conexiones nuevas ({} ya estaban), {} consultas, {} fichas, {} plantillas, {} favoritos	Imported: {} new connections ({} already there), {} queries, {} object windows, {} templates, {} favorites
+Importado: {} conexiones nuevas ({} ya estaban), {} consultas, {} plantillas, {} favoritos	Imported: {} new connections ({} already there), {} queries, {} templates, {} favorites
+Importar	Import
+Importar configuración	Import settings
+Importar configuración…	Import settings…
+Importar…	Import…
+Incremento	Increment
+Indique el archivo de clave privada	Choose the private key file
+Indique el servidor SSH	Enter the SSH server
+Indique el servidor proxy	Enter the proxy server
+Indique los datos del servidor. Se usarán para todas las bases que registre.	Enter the server data. It will be used for all the databases you register.
+Información del registro…	Registration information…
+Inicia sesión	Can log in
+Inmediata	Immediate
+Insertar	Insert
+Instalar	Install
+Ir a una acción, base u objeto	Go to an action, database or object
+La base de datos no se borra del servidor.	The database is not deleted from the server.
+La casilla concede CONNECT al rol. En las bases abiertas a todos se accede aunque no esté marcada.	The box grants CONNECT to the role. Databases open to everyone are accessible even if it is unchecked.
+La conexión de destino está cerrada	The destination connection is closed
+La conexión de esta pestaña está cerrada	The connection of this tab is closed
+La conexión está cerrada	The connection is closed
+La conexión está cerrada: conéctela para guardar.	The connection is closed: connect it to save.
+La conexión se cerró; vuelva a ejecutar la consulta	The connection was closed; run the query again
+La conexión ya no está registrada	The connection is no longer registered
+La conexión {} no indica servidor y base	Connection {} has no server and database
+La consulta no devuelve filas	The query returns no rows
+La consulta terminó con error	The query ended with an error
+La contraseña se envía al servidor dentro del SQL y podría quedar en su log.	The password is sent to the server inside the SQL and could end up in its log.
+La contraseña viaja al proxy sin cifrar; active SSL para proteger los datos.	The password travels to the proxy unencrypted; enable SSL to protect the data.
+La creó una columna de identidad: su dueño no se puede cambiar.	An identity column created it: its owner cannot be changed.
+La exportación necesita una sola consulta	The export needs a single query
+La fila cambió o ya no existe desde que se leyó; no se guardó nada. Vuelva a ejecutar la consulta.	The row changed or no longer exists since it was read; nothing was saved. Run the query again.
+La fila ya no está en el resultado	The row is no longer in the result
+La función cambió en el servidor desde que se abrió. Copie su texto y pulse Actualizar.	The function changed on the server since it was opened. Copy your text and press Refresh.
+La función cambió en el servidor. Copie sus cambios, descártelos y vuelva a aplicarlos.	The function changed on the server. Copy your changes, discard them and apply them again.
+La hoja está vacía	The sheet is empty
+La hoja tiene una celda con error: {}	The sheet has a cell with an error: {}
+La ordenación usa disco: revise work_mem o añada un índice	The sort uses disk: check work_mem or add an index
+La primera fila debe nombrar las columnas. Los CSV, en UTF-8.	The first row must name the columns. CSV files in UTF-8.
+La primera fila debe nombrar las columnas. Los CSV, en UTF-8. Si una fila falla no se carga ninguna.	The first row must name the columns. CSV files in UTF-8. If a row fails, none is loaded.
+La primera fila debe nombrar todas las columnas	The first row must name all the columns
+La secuencia ya no existe	The sequence no longer exists
+La selección o, si no hay, toda la pestaña	The selection or, if there is none, the whole tab
+La tabla no tiene clave primaria: no se puede identificar la fila	The table has no primary key: the row cannot be identified
+La tabla ya existe en el destino. Marque «Añadir filas si ya existe» para agregar los datos.	The table already exists in the destination. Check «Add rows if it already exists» to add the data.
+La transacción tiene un error y no se puede confirmar. Pulse Revertir.	The transaction has an error and cannot be committed. Press Rollback.
+Las bases de datos no se borran del servidor.	The databases are not deleted from the server.
+Las consultas escritas se conservan.	The queries you wrote are kept.
+Las contraseñas de {} conexiones están cifradas y no se trasladan: hay que escribirlas.	The passwords of {} connections are encrypted and are not transferred: you have to type them.
+Las contraseñas se guardan en el llavero del sistema; las conexiones y el historial, en este equipo.	Passwords are stored in the system keychain; connections and history, on this computer.
+Las plantillas del archivo no son válidas	The templates in the file are not valid
+Lectura secuencial que descarta {} filas: valore un índice	Sequential scan discarding {} rows: consider an index
+Leer las bases del servidor	Read the server databases
+Leyendo la estructura de ambas bases…	Reading the structure of both databases…
+Limpiar resultados	Clear results
+Limpiar y analizar	Clean and analyze
+Limpiar y analizar (VACUUM)…	Clean and analyze (VACUUM)…
+Lista	List
+Listar los objetos de la base	List columns or database objects
+Lo existente no se reemplaza. Las contraseñas no vienen en el archivo: se piden a continuación.	Existing items are not replaced. Passwords do not come in the file: they are asked for next.
+Lo que no haya confirmado en las transacciones se revertirá.	Anything not committed in the transactions will be rolled back.
+Lo ya ejecutado sigue en el historial.	What was already run stays in the history.
+Lo ya ejecutado sigue en el historial. Lo no confirmado se revierte.	What was already run stays in the history. What is not committed is rolled back.
+Los usuarios se leen y modifican a través de una base conectada.	Users are read and modified through a connected database.
+Límite (0 = sin)	Limit (0 = none)
+Límite al consultar tablas y vistas	Limit when browsing tables and views
+Límite de conexiones	Connection limit
+Límite de conexiones (-1: sin límite)	Connection limit (-1: no limit)
+Línea {}, columna {}: {}	Line {}, column {}: {}
+Línea {}: {}	Line {}: {}
+Mantenimiento	Maintenance
+Mantenimiento de la base	Database maintenance
+Mantenimiento de la tabla	Table maintenance
+Marca todas las que se ven	Check all the visible ones
+Marcar todas	Check all
+Miembro de	Member of
+Modelo (como debe quedar)	Model (how it should be)
+Modificar tabla	Modify table
+Modificar tabla…	Modify table…
+Modificar {}.{}	Modify {}.{}
+Modificar…	Modify…
+Modo SSL	SSL mode
+Modo transacción	Transaction mode
+Morado	Purple
+Mostrar esquemas del sistema	Show system schemas
+Mostrar objetos del sistema	Show system objects
+Muestra el SQL y lo ejecuta al confirmar (F9 o ⌘/Ctrl+F9)	Shows the SQL and runs it on confirmation (F9 or ⌘/Ctrl+F9)
+Más	More
+Máx. filas: {}	Max. rows: {}
+Máximo	Maximum
+Mínimo	Minimum
+Nada coincide.	Nothing matches.
+Naranja	Orange
+Ninguna	None
+No compiló	Did not compile
+No cumple el esquema «{}»: {}.{}\n{}	Does not comply with the schema «{}»: {}.{}\n{}
+No es una imagen reconocida	It is not a recognized image
+No hay cambios	There are no changes
+No hay cambios que aplicar	There are no changes to apply
+No hay consultas sin conexión	There are no queries without a connection
+No hay ninguna consulta abierta	There is no open query
+No hay ninguno.	There are none.
+No hay ventanas abiertas. Doble clic en una base o «Nueva consulta».	There are no open windows. Double-click a database or «New query».
+No nulo	Not null
+No quitar	Do not remove
+No se copió nada: {}	Nothing was copied: {}
+No se ejecuta solo: revíselo antes	It does not run by itself: review it first
+No se encontraron diferencias.	No differences found.
+No se encontró {}.{}; actualice los objetos	{}.{} was not found; refresh the objects
+No se pudo abrir {}	Could not open {}
+No se pudo conectar con el proxy {}:{}	Could not connect to the proxy {}:{}
+No se pudo ejecutar ssh (instale el cliente OpenSSH)	Could not run ssh (install the OpenSSH client)
+No se pudo ejecutar {}	Could not run {}
+No se pudo exportar	Could not export
+No se pudo guardar {}	Could not save {}
+No se pudo guardar: {}	Could not save: {}
+No se pudo leer el libro	Could not read the workbook
+No se pudo leer el libro: {}	Could not read the workbook: {}
+No se pudo leer el script	Could not read the script
+No se pudo leer el servidor: {}	Could not read the server: {}
+No se pudo leer {}	Could not read {}
+No se pudo respaldar	Could not back up
+No se pudo restaurar	Could not restore
+No se pudo usar el esquema «{}».\n{}	Could not use the schema «{}».\n{}
+No se puede leer {}	Cannot read {}
+No se reconoce la codificación del archivo	The file encoding is not recognized
+Nombre	Name
+Nombre de la pestaña	Tab name
+Nombre del servidor	Server name
+Nombre o texto	Name or text
+Nombres de objetos y columnas, comentarios, y el código de vistas y funciones.	Names of objects and columns, comments, and the code of views and functions.
+Nueva	New
+Nueva conexión	New connection
+Nueva consulta	New query
+Nueva consulta (⌘/Ctrl+N)	New query (⌘/Ctrl+N)
+Nueva fila	New row
+Nueva tabla	New table
+Nueva tabla…	New table…
+Nuevo objeto	New object
+Nuevo objeto: {}	New object: {}
+Objeto	Object
+Objetos de los que depende {}	Objects that {} depends on
+Objetos que dependen de {}	Objects that depend on {}
+Obteniendo el plan…	Getting the plan…
+Ocultar columna	Hide column
+Ocultar grupos	Hide groups
+Opciones	Options
+OpenSSH no lee claves .ppk. Conviértala con: puttygen clave.ppk -O private-openssh -o clave	OpenSSH does not read .ppk keys. Convert it with: puttygen key.ppk -O private-openssh -o key
+Orden de los grupos	Order of the groups
+Ordenar por	Order by
+Oscuro	Dark
+Para la tabla «tabla»: cambie el nombre al pegar	For the table «tabla»: change the name when pasting
+Para sacarle partido	Getting the most out of it
+Parámetro que se pide al ejecutar	Parameter asked for when running
+Parámetros	Parameters
+Parámetros de la consulta	Query parameters
+Parámetros del servidor	Server parameters
+Parámetros del servidor…	Server parameters…
+Pasar sus objetos a	Give its objects to
+Permisos de {}.{}	Permissions of {}.{}
+Permisos…	Permissions…
+Plan de ejecución	Execution plan
+Plan obtenido	Plan obtained
+Plantillas de autocompletado	Autocomplete templates
+Plantillas de teclado: {}	Keyboard templates: {}
+Plantillas de teclado: {} (sustituyen a las de igual abreviatura)	Keyboard templates: {} (they replace those with the same abbreviation)
+Plantillas de teclado…	Keyboard templates…
+Plantillas guardadas	Saved templates
+Plantillas…	Templates…
+Poner NULL	Set NULL
+Por	Via
+Por defecto	Default
+Por el {} de la conexión de partida: {}	Through the {} of the source connection: {}
+PostgreSQL no registra lo que se usa dentro del cuerpo de la mayoría de las funciones.	PostgreSQL does not record what is used inside the body of most functions.
+Preferencias	Preferences
+Primaria	Primary
+Primero conéctese a una base de datos	Connect to a database first
+Probando…	Testing…
+Probar conexión	Test connection
+Procedimiento	Procedure
+Promedio	Average
+Propiedad de	Owned by
+Propiedad de (esquema.tabla.columna)	Owned by (schema.table.column)
+Propiedades	Properties
+Proxy HTTP	HTTP proxy
+Pruebe la conexión para ver la lista	Test the connection to see the list
+Puede crear bases de datos	Can create databases
+Puede crear roles	Can create roles
+Puede iniciar sesión	Can log in
+Puerto	Port
+Puerto SSH	SSH port
+Puerto del proxy	Proxy port
+Quitar	Remove
+Quitar registro	Remove registration
+Quitar registro de la base	Remove database registration
+Quitar servidor	Remove server
+Quitar servidor…	Remove server…
+Quitar totales	Remove totals
+Quitar {} registros	Remove {} registrations
+Recargar fila	Reload row
+Recuperar	Restore
+Reemplazar	Replace
+Reemplazar por	Replace with
+Referencia a {}	Reference to {}
+Registradas	Registered
+Registradas: {} · quitadas: {}	Registered: {} · removed: {}
+Registrar	Register
+Registrar base de datos…	Register database…
+Registrar base o servidor	Register database or server
+Registrar base o servidor…	Register database or server…
+Registrar bases de datos	Register databases
+Registrar más bases de este servidor…	Register more databases of this server…
+Registrar o quitar bases y servidores	Register or remove databases and servers
+Registrar un servidor	Register a server
+Registrar un servidor completo…	Register a whole server…
+Registrar una base o todas las de un servidor	Register one database or all those of a server
+Registrar una sola base de datos	Register a single database
+Registrar {}	Register {}
+Registrarla y conectar	Register it and connect
+Registre una base de datos con el botón +	Register a database with the + button
+Registre una o importe su configuración.	Register one or import your settings.
+Registro de la base de datos	Database registration
+Registro eliminado	Registration removed
+Reindexar	Reindex
+Relación	Relation
+Respaldando…	Backing up…
+Respaldar base de datos…	Back up database…
+Respuesta demasiado larga del proxy	The proxy response is too long
+Restablecer	Reset
+Restaurando…	Restoring…
+Restaurar	Restore
+Restaurar las iniciales	Restore the initial ones
+Restaurar respaldo	Restore backup
+Restaurar respaldo…	Restore backup…
+Restricciones	Constraints
+Restricciones ({})	Constraints ({})
+Resultado	Result
+Resultado {}	Result {}
+Resultados	Results
+Resultados en pestaña	Results in a tab
+Resultados muy grandes pueden agotar la memoria.	Very large results can exhaust memory.
+Revertir	Rollback
+Revertir transacción	Roll back transaction
+Revisar SQL…	Review SQL…
+Revisar y aplicar…	Review and apply…
+Revisar y guardar…	Review and save…
+Revise los datos del túnel SSH de {} conexiones.	Check the SSH tunnel settings of {} connections.
+Rojo	Red
+Rol	Role
+Ruta de la clave	Key path
+SQL de los índices	Index SQL
+SQLManager requiere PostgreSQL 10 o posterior	SQLManager requires PostgreSQL 10 or later
+Se aplica al guardar	Applied on save
+Se borrará «{}» de {} con todos sus datos. No se puede deshacer.	«{}» on {} will be deleted with all its data. This cannot be undone.
+Se borrarán {} columnas con todos sus datos.	{} columns will be deleted with all their data.
+Se borrarán {} filas.	{} rows will be deleted.
+Se cambia en Editar registro > Datos	Changed in Edit registration > Data
+Se cancelará la consulta que está ejecutando.	The query it is running will be canceled.
+Se cargaron {} filas	{} rows loaded
+Se cerrará esa sesión y se revertirá su transacción.	That session will be closed and its transaction rolled back.
+Se ejecuta el SQL contenido en el archivo: use solo respaldos de confianza.	The SQL contained in the file is executed: use only backups you trust.
+Se ejecutará en {}:	Will run on {}:
+Se eliminará el rol «{}». No se puede deshacer.	The role «{}» will be deleted. This cannot be undone.
+Se guardan en el llavero. Las casillas vacías no cambian nada.	They are stored in the keychain. Empty boxes change nothing.
+Se inserta tal cual; por ejemplo para una lista o un nombre de columna	Inserted as is; for example for a list or a column name
+Se muestran los primeros 64 KB.	The first 64 KB are shown.
+Se omitieron {} consultas de bases que ya no están registradas.	Skipped {} queries of databases that are no longer registered.
+Se omitieron {} registros incompletos o con túnel HTTP.	Skipped {} records that were incomplete or used an HTTP tunnel.
+Se quitarán de la lista: {}. Las bases no se borran del servidor.	These will be removed from the list: {}. The databases are not deleted from the server.
+Se registrarán estas bases:	These databases will be registered:
+Se restaurará {} en la base «{}» de {}.	{} will be restored in database «{}» of {}.
+Secuencia	Sequence
+Secuencia modificada	Sequence modified
+Secuencia temporal	Temporary sequence
+Secuencias	Sequences
+Seguir editando	Keep editing
+Seleccionadas: {}	Selected: {}
+Seleccionar solo	Select only
+Seleccionar todos los registros	Select all records
+Seleccione exactamente una sentencia para analizar	Select exactly one statement to analyze
+Seleccione una base de datos	Select a database
+Seleccione una celda para editarla.	Select a cell to edit it.
+Sentencia ejecutada	Statement executed
+Sentencia ejecutada.	Statement executed.
+Sentencia ejecutada. Filas afectadas: {}	Statement executed. Rows affected: {}
+Sentencia {}: {}	Statement {}: {}
+Sentencias correctas: {}{}	Successful statements: {}{}
+Separador	Separator
+Servidor	Server
+Servidor SSH	SSH server
+Servidor de base de datos	Database server
+Servidor guardado	Server saved
+Servidor guardado. Las conexiones abiertas lo aplican al reconectar	Server saved. Open connections apply it on reconnect
+Servidor proxy	Proxy server
+Servidor quitado de la lista	Server removed from the list
+Servidor sin conexión	Server not connected
+Servidor: {}	Server: {}
+Siempre	Always
+Siguiente (Enter)	Next (Enter)
+Siguiente (⌘/Ctrl+G)	Next (⌘/Ctrl+G)
+Siguiente >	Next >
+Siguiente valor	Next value
+Siguientes >	Next >
+Sin cambios	No changes
+Sin carpeta de usuario	No user folder
+Sin cifrado.	No encryption.
+Sin clave primaria: solo se pueden insertar filas.	No primary key: rows can only be inserted.
+Sin coincidencias	No matches
+Sin color	No color
+Sin conexiones	No connections
+Sin salida de ssh	No output from ssh
+Sin tablas	No tables
+Sin túnel	No tunnel
+Sintaxis correcta; no se guardó nada	Syntax is correct; nothing was saved
+Sistema	System
+Sobra la tabla {}	Extra table {}
+Sobra la {} {}	Extra {} {}
+Solo bloqueadas	Blocked only
+Solo lectura: {}	Read-only: {}
+Solo lectura: {}.	Read-only: {}.
+Solo lo que cambie se aplica a sus {} bases registradas. Las contraseñas nuevas se guardan en el llavero.	Only what changes applies to its {} registered databases. New passwords are stored in the keychain.
+Solo lo que cambie se aplica a todas las bases registradas de este servidor.	Only what changes is applied to all registered databases of this server.
+Solo permisos concedidos directamente; no los heredados ni los del propietario.	Only permissions granted directly; not inherited ones nor the owner's.
+Solo se pueden copiar tablas	Only tables can be copied
+Sugerencia	Hint
+Suma	Sum
+Superusuario	Superuser
+Sí	Yes
+Tabla	Table
+Tabla (formulario)…	Table (form)…
+Tabla foránea	Foreign table
+Tabla referida	Referenced table
+Tabla {}.{}	Table {}.{}
+Tablas	Tables
+Tablas foráneas	Foreign tables
+Tamaño de tablas	Table sizes
+Tamaño de tablas e índices	Table and index sizes
+Tamaño de tablas e índices…	Table and index sizes…
+Tamaño real	Actual size
+Tamaños	Sizes
+También se olvidan sus contraseñas guardadas. Las bases no se borran del servidor.	Their saved passwords are also forgotten. The databases are not deleted from the server.
+Tema	Theme
+Tema claro	Light theme
+Tema del sistema	System theme
+Tema oscuro	Dark theme
+Terminar sesión…	Terminate session…
+Texto	Text
+Texto recortado; guárdelo en un archivo para verlo entero.	Text truncated; save it to a file to see it in full.
+Tiempo total: {} ms	Total time: {} ms
+Tipo	Type
+Tipo o dominio	Type or domain
+Tipos	Types
+Tipos y dominios	Types and domains
+Todas	All
+Todas las filas	All rows
+Todas las filas de la consulta o de lo seleccionado, sin límite	All rows of the query or of the selection, without limit
+Todavía no hay conexiones. Registre una base o un servidor para empezar.	There are no connections yet. Register a database or a server to begin.
+Todavía no hay ninguna conexión registrada	There is no registered connection yet
+Todo	All
+Todo el servidor	Whole server
+Todo lo que «{}» posee en la base «{}» pasará a «{}». Las demás bases no cambian.	Everything that «{}» owns in database «{}» will go to «{}». Other databases do not change.
+Todo o nada (una sola transacción)	All or nothing (a single transaction)
+Totales	Totals
+Totales de la columna	Column totals
+Totales: {}	Totals: {}
+Trabajando…	Working…
+Traer consultas sin conexión	Recover queries without a connection
+Traer consultas sin conexión ({})	Recover queries without a connection ({})
+Transacciones	Transactions
+Transacción confirmada	Transaction committed
+Transacción revertida	Transaction rolled back
+Transacción sin confirmar en esta pestaña	Uncommitted transaction in this tab
+Túnel	Tunnel
+Túnel SSH	SSH tunnel
+Un superusuario tiene control total del servidor.	A superuser has full control of the server.
+Una fila cambió o ya no existe desde que se leyó; no se guardó nada. Recargue los datos.	A row changed or no longer exists since it was read; nothing was saved. Reload the data.
+Unir con	Join with
+Usados	Used
+Usar clave privada	Use private key
+Usar clave privada para autenticar	Use a private key to authenticate
+Usuario	User
+Usuario SSH	SSH user
+Usuario del proxy	Proxy user
+Usuario nuevo	New user
+Usuarios	Users
+Usuarios y grupos	Users and groups
+Usuarios y grupos…	Users and groups…
+Usuarios · {}	Users · {}
+Vacío: el de ssh_config o el del sistema	Empty: the one from ssh_config or the system
+Vacío: el proxy no pide contraseña	Empty: the proxy does not ask for a password
+Validar con XSD…	Validate with XSD…
+Validar con «{}»	Validate with «{}»
+Valor inicial	Start value
+Valor máximo	Maximum value
+Valor mínimo	Minimum value
+Valor por defecto	Default value
+Ventana cerrada	Window closed
+Ventana cerrada. Doble clic en la base para volver a abrirla	Window closed. Double-click the database to open it again
+Ver	View
+Ver celda	View cell
+Verde	Green
+Versión 1.1 · rev. {} · servidores PostgreSQL 10 o posteriores	Version 1.1 · rev. {} · PostgreSQL servers 10 or later
+Versión {} · rev. {}	Version {} · rev. {}
+Versión {} · rev. {} · servidores PostgreSQL 10 o posteriores	Version {} · rev. {} · PostgreSQL servers 10 or later
+Vista	View
+Vista materializada	Materialized view
+Vistas	Views
+Vistas materializadas	Materialized views
+Volver	Back
+Volver a leer	Read again
+Vuelva a ejecutar la consulta	Run the query again
+Vuelve a empezar al llegar al límite	Starts over on reaching the limit
+Vuelve a leer la fila del servidor y descarta sus cambios	Reads the row from the server again and discards its changes
+Válido hasta	Valid until
+Válido hasta (AAAA-MM-DD, vacío: siempre)	Valid until (YYYY-MM-DD, empty: always)
+Ya hay un script en ejecución	A script is already running
+Ya hay una copia en curso	A copy is already in progress
+calculada: {}	calculated: {}
+cargadas {}: orden, grupos y totales solo consideran esas	{} loaded: sorting, groups and totals only consider those
+conexión cerrada	connection closed
+desde la fila {} · páginas de {}	from row {} · pages of {}
+el resultado mezcla columnas de varias tablas	the result mixes columns from several tables
+elegir…	choose…
+en MAYÚSCULAS	in UPPERCASE
+en minúsculas	in lowercase
+error (detalle omitido: la consulta incluye una contraseña)	error (detail omitted: the query includes a password)
+es una vista	it is a view
+esta consulta	this query
+falta la clave primaria en el resultado	the primary key is missing from the result
+filas {} a {}	rows {} to {}
+foránea	foreign
+función	function
+instalada {}	installed {}
+la tabla aparece más de una vez en la consulta	the table appears more than once in the query
+la tabla no es visible fuera de esta transacción	the table is not visible outside this transaction
+la tabla no tiene clave primaria	the table has no primary key
+las columnas no salen directamente de una tabla	the columns do not come directly from a table
+las {} consultas de esta ventana	the {} queries of this window
+por defecto	default
+punto y coma	semicolon
+sin comillas	without quotes
+sin conexión	not connected
+tal cual	as is
+vacía: no cambia	empty: unchanged
+vacío si no tiene	empty if it has none
+vacío: agente o claves de ssh	empty: agent or ssh keys
+vista mat.	mat. view
+{}\n\nSe ejecuta el SQL contenido en el archivo: use solo respaldos de confianza.	{}\n\nThe SQL contained in the file is executed: use only backups you trust.
+{}\nTambién se olvidan sus contraseñas guardadas. Las bases no se borran del servidor.	{}\nTheir saved passwords are also forgotten. The databases are not deleted from the server.
+{}  (abierta a todos)	{}  (open to everyone)
+{}  (ya registrada)	{}  (already registered)
+{} (ya no existe)	{} (no longer exists)
+{} (ya registrada)	{} (already registered)
+{} bases	{} databases
+{} celdas · {} nuevas · {} a borrar	{} cells · {} new · {} to delete
+{} coincidencias	{} matches
+{} consultas traídas a la base activa	{} queries brought to the active database
+{} consultas traídas a {}	{} queries brought to {}
+{} de {}	{} of {}
+{} de {} filas	{} of {} rows
+{} diferencias	{} differences
+{} en {}	{} on {}
+{} en {} · usuario {}	{} on {} · user {}
+{} errores	{} errors
+{} falló:\n{}	{} failed:\n{}
+{} filas	{} rows
+{} no válido: {}	Invalid {}: {}
+{} resultados · ↑ ↓ para elegir, Intro para abrir, Esc para cerrar	{} results · ↑ ↓ to choose, Enter to open, Esc to close
+{} resultados. Doble clic para abrir.	{} results. Double-click to open.
+{} sentencias. Se ejecutarán en {}.	{} statements. They will run on {}.
+{} sesiones	{} sessions
+{} tablas · {} relaciones · doble clic abre una tabla	{} tables · {} relations · double-click opens a table
+{} terminó correctamente: {}	{} finished successfully: {}
+{} · {} / {} · {} ms · {} filas	{} · {} / {} · {} ms · {} rows
+{} · {} · {} filas · {} ms	{} · {} · {} rows · {} ms
+{} — {} en {}	{} — {} on {}
+{}.{}: cambia NOT NULL	{}.{}: NOT NULL changes
+{}.{}: cambia el valor por defecto	{}.{}: default value changes
+{}.{}: tipo {} → {}	{}.{}: type {} → {}
+{}: escriba un número entero	{}: type a whole number
+{}: está vacío	{}: it is empty
+{}: falta la columna {}	{}: missing column {}
+{}: restricción {}	{}: constraint {}
+{}: sobra la columna {}	{}: extra column {}
+{}: sobra la restricción {}	{}: extra constraint {}
+{}: índice {}	{}: index {}
+«Propiedad de» se escribe como esquema.tabla.columna	«Owned by» is written as schema.table.column
+«{}», que pide «{}»	«{}», requested by «{}»
+¿Borrar esta consulta? El SQL escrito se pierde.	Delete this query? The SQL you wrote is lost.
+¿Borrar {}? El SQL escrito se pierde.	Delete {}? The SQL you wrote is lost.
+¿Cerrar SQLManager?	Close SQLManager?
+¿Compilar y guardar la función en la base de datos?	Compile and save the function in the database?
+¿Ejecutar estos cambios?	Run these changes?
+¿Eliminar de la tabla la fila marcada? No se puede deshacer.	Delete the marked row from the table? This cannot be undone.
+¿Eliminar el registro «{}»?	Remove the registration «{}»?
+¿Eliminar la fila marcada en la base de datos?	Delete the marked row from the database?
+¿Quitar de la lista 1 registro?	Remove 1 registration from the list?
+¿Quitar de la lista {} registros?	Remove {} registrations from the list?
+¿Quitar de la lista {} y sus {} registros?	Remove {} and its {} registrations from the list?
+¿Quitar el servidor y sus {} registros?	Remove the server and its {} registrations?
+¿Quitar «{}» de la lista y sus contraseñas guardadas?	Remove «{}» from the list, with its saved passwords?
+¿Restaurar en la base «{}» de {}?	Restore into database «{}» of {}?
+Índice	Index
+Índices	Indexes
+Índices ({})	Indexes ({})
+Índices sin uso	Unused indexes
+Últimas conexiones	Recent connections
+Única	Unique
+Única (compuesta)	Unique (composite)
+Único	Unique
+índice	index
+… y {} más	… and {} more
+⇧⌘/Ctrl+F. La selección o toda la consulta	⇧⌘/Ctrl+F. The selection or the whole query
+✔ La sintaxis es correcta. Todavía no se ha guardado nada.	✔ The syntax is correct. Nothing has been saved yet.
+el proxy	the proxy
+{} por {} {}	{} through {} {}
+Idioma	Language
+El idioma cambia al volver a abrir SQLManager.	The language changes when SQLManager is opened again.
+vista	view
+tabla	table
+secuencia	sequence
+tipo	type
+ (clave)	 (key)
+nueva	new
+ninguna	none
+registros	records
+filas	rows
+columnas	columns
+objetos	objects
+túnel SSH	SSH tunnel
+Excel, CSV o INSERT (el nombre del archivo es la tabla)	Excel, CSV or INSERT (the file name is the table)
+Todas las filas: .xlsx, .csv o .sql (sentencias INSERT)	All rows: .xlsx, .csv or .sql (INSERT statements)
+Escriba SQL aquí · Ctrl+Espacio lista columnas u objetos	Write SQL here · Ctrl+Space lists columns or objects
+{} {} · siga escribiendo o use las flechas	{} {} · keep typing or use the arrows
+{} bytes	{} bytes
+Ctrl+Espacio	Ctrl+Space
+⌘/Ctrl+clic	⌘/Ctrl+click
+:nombre	:name
+Listar columnas u objetos de la base	List columns or database objects
+GitHub no indicó la versión	GitHub did not report the version
+No se pudo consultar la última versión	Could not check the latest version
+La descarga no viene de las publicaciones de SQLManager	The download does not come from the SQLManager releases
+La publicación no trae los datos para comprobar la descarga	The release lacks the data needed to verify the download
+No se pudo descargar	Could not download
+La descarga llegó incompleta o alterada; no se cambió nada	The download is incomplete or altered; nothing was changed
+No se encontró la aplicación instalada	The installed application was not found
+Esta copia no se puede reemplazar sola: descargue la versión nueva	This copy cannot replace itself: download the new version
+No se pudo instalar la versión {}	Could not install version {}
+Ya tiene la última versión ({}).	You already have the latest version ({}).
+Actualización	Update
+Hay una versión nueva: {} (tiene la {}).	There is a new version: {} (you have {}).
+Se descargan {} MB y se reemplaza esta aplicación.	{} MB will be downloaded and this application will be replaced.
+Ver en GitHub	View on GitHub
+Descargar e instalar	Download and install
+Más tarde	Later
+Descargando la versión {}…	Downloading version {}…
+La versión {} quedó instalada.	Version {} is installed.
+Reiniciar ahora	Restart now
+Buscar actualizaciones…	Check for updates…
+No se pudo actualizar	Could not update

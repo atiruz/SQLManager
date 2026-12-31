@@ -32,7 +32,7 @@ final class DesignWindow: InternalWindow {
                             notNull: false, default: "", primaryKey: true)
         opened = Form(schema: schema, name: "", rows: [Row(spec: id)])
         form = opened
-        super.init(title: "Nueva tabla")
+        super.init(title: L("Nueva tabla"))
     }
 
     init(conn: Int64, table: Object, columns: [Column]) {
@@ -45,7 +45,7 @@ final class DesignWindow: InternalWindow {
         }
         opened = Form(schema: table.schema, name: table.name, rows: rows)
         form = opened
-        super.init(title: "Modificar \(table.schema).\(table.name)")
+        super.init(title: L("Modificar {}.{}", table.schema, table.name))
     }
 }
 
@@ -68,18 +68,18 @@ struct DesignPane: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(window.title).font(.headline)
             HStack {
-                Text("Esquema")
+                Text(L("Esquema"))
                 TextField("", text: $window.form.schema).frame(width: 160).disabled(window.table != nil)
-                Text("Tabla")
+                Text(L("Tabla"))
                 TextField("", text: $window.form.name).frame(width: 260)
             }
             Divider()
             HStack(spacing: 8) {
-                Text("Columna").frame(width: 170, alignment: .leading)
-                Text("Tipo").frame(width: 250, alignment: .leading)
-                Text("No nulo").frame(width: 60)
-                Text("Valor por defecto").frame(width: 180, alignment: .leading)
-                Text("Clave").frame(width: 45)
+                Text(L("Columna")).frame(width: 170, alignment: .leading)
+                Text(L("Tipo")).frame(width: 250, alignment: .leading)
+                Text(L("No nulo")).frame(width: 60)
+                Text(L("Valor por defecto")).frame(width: 180, alignment: .leading)
+                Text(L("Clave")).frame(width: 45)
             }
             .font(.subheadline.bold())
             ScrollView([.vertical, .horizontal]) {
@@ -87,7 +87,7 @@ struct DesignPane: View {
                     ForEach($window.form.rows) { $row in
                         line($row)
                     }
-                    Button("Agregar columna") {
+                    Button(L("Agregar columna")) {
                         let spec = ColumnSpec(name: "", dataType: "TEXT", notNull: false, default: "", primaryKey: false)
                         window.form.rows.append(.init(spec: spec))
                     }
@@ -97,12 +97,12 @@ struct DesignPane: View {
             .defaultScrollAnchor(.topLeading)
             .autocorrectionDisabled()
             HStack {
-                Button("Revisar SQL…") { review() }.disabled(!complete)
+                Button(L("Revisar SQL…")) { review() }.disabled(!complete)
                 Spacer()
                 if window.dirty {
-                    Button("Descartar y cerrar") { model.discard(window) }
+                    Button(L("Descartar y cerrar")) { model.discard(window) }
                 } else {
-                    Button("Cerrar ventana") { model.closeWindow(window) }
+                    Button(L("Cerrar ventana")) { model.closeWindow(window) }
                 }
             }
         }
@@ -116,7 +116,7 @@ struct DesignPane: View {
                 TextField("", text: row.spec.name).frame(width: 170)
                 HStack(spacing: 4) {
                     TextField("", text: row.spec.dataType)
-                    Menu("Lista") {
+                    Menu(L("Lista")) {
                         // La identidad solo se puede declarar al crear la columna.
                         ForEach(columnTypes.filter { value.original == nil || !$0.contains("IDENTITY") }, id: \.self) { type in
                             Button(type) { row.wrappedValue.spec.dataType = type }
@@ -131,7 +131,7 @@ struct DesignPane: View {
             }
             .disabled(value.removed)
             .opacity(value.removed ? 0.4 : 1)
-            Button(value.removed ? "Recuperar" : "Quitar") {
+            Button(value.removed ? L("Recuperar") : L("Quitar")) {
                 if value.original == nil {
                     window.form.rows.removeAll { $0.id == value.id }
                 } else {
@@ -146,15 +146,15 @@ struct DesignPane: View {
         let edits = form.rows.map { ColumnEdit(original: $0.original, spec: $0.spec, removed: $0.removed) }
         let statements = tableScript(schema: form.schema, existing: window.table?.name, name: form.name, columns: edits)
         if statements.isEmpty {
-            model.status = "No hay cambios que aplicar"
+            model.status = L("No hay cambios que aplicar")
             return
         }
         let removed = form.rows.filter { $0.removed }.count
         let window = window
         model.script = ScriptRequest(
-            title: window.table == nil ? "Nueva tabla" : "Modificar tabla",
+            title: window.table == nil ? L("Nueva tabla") : L("Modificar tabla"),
             conn: window.conn, statements: statements,
-            warning: removed > 0 ? "Se borrarán \(removed) columnas con todos sus datos." : nil,
+            warning: removed > 0 ? L("Se borrarán {} columnas con todos sus datos.", removed) : nil,
             done: { model.tableSaved(window) })
     }
 }

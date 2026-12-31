@@ -225,6 +225,95 @@ pub fn literal(value: &str) -> String {
     }
 }
 
+/// Una tabla nombrada como origen: tras `FROM`, `JOIN`, `UPDATE`, `INTO` o en la
+/// lista separada por comas.
+#[derive(Debug, PartialEq)]
+pub struct TableRef {
+    pub schema: Option<String>,
+    pub name: String,
+    pub alias: Option<String>,
+    /// Byte donde empieza el nombre.
+    pub at: usize,
+}
+
+/// Las tablas que la sentencia usa como origen. Una columna que se llame igual
+/// que una tabla no cuenta.
+pub fn sources(statement: &str) -> Vec<TableRef> {
+    let mut offset = 0;
+    let tokens: Vec<(Kind, &str, usize)> = tokens(statement)
+        .into_iter()
+        .map(|(kind, part)| {
+            offset += part.len();
+            (kind, part, offset - part.len())
+        })
+        .filter(|t| !matches!(t.0, Kind::Space | Kind::Comment))
+        .collect();
+    let lower = |i: usize| tokens.get(i).map_or_else(String::new, |t| t.1.to_lowercase());
+    let name = |i: usize| -> Option<String> {
+        let &(kind, part, _) = tokens.get(i)?;
+        match kind {
+            Kind::Word | Kind::Keyword => Some(part.to_lowercase()),
+            Kind::Ident if part.len() > 1 => Some(part[1..part.len() - 1].replace("\"\"", "\"")),
+            _ => None,
+        }
+    };
+    // Por cada nivel de paréntesis: si es una consulta y si está en la lista de `FROM`.
+    let mut levels = vec![(true, false)];
+    let mut found = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let word = lower(i);
+        let (query, listing) = *levels.last().unwrap_or(&(true, false));
+        let mut expect = false;
+        match word.as_str() {
+            "(" => levels.push((matches!(lower(i + 1).as_str(), "select" | "with"), false)),
+            ")" if levels.len() > 1 => {
+                levels.pop();
+            }
+            // `extract(year from x)` e `is distinct from x` no nombran tablas.
+            "from" if query && (i == 0 || lower(i - 1) != "distinct") => {
+                levels.last_mut().into_iter().for_each(|l| l.1 = true);
+                expect = true;
+            }
+            "join" | "update" | "into" | "table" => expect = true,
+            "," if listing => expect = true,
+            "where" | "group" | "order" | "having" | "limit" | "window" | "union" | "intersect" | "except" | "set"
+            | "select" | "returning" | ";" => levels.last_mut().into_iter().for_each(|l| l.1 = false),
+            _ => {}
+        }
+        i += 1;
+        if !expect {
+            continue;
+        }
+        while matches!(lower(i).as_str(), "only" | "lateral" | "table") {
+            i += 1;
+        }
+        if matches!(lower(i).as_str(), "select" | "(" | "set") {
+            continue;
+        }
+        let at = tokens.get(i).map_or(0, |t| t.2);
+        let Some(mut table) = name(i) else { continue };
+        let mut schema = None;
+        i += 1;
+        if lower(i) == "." {
+            let Some(second) = name(i + 1) else { continue };
+            schema = Some(std::mem::replace(&mut table, second));
+            i += 2;
+        }
+        // Una función en `FROM` no es una tabla; en `INTO t (...)` sí lo es.
+        if lower(i) == "(" && word != "into" {
+            continue;
+        }
+        if lower(i) == "as" {
+            i += 1;
+        }
+        let alias = tokens.get(i).filter(|t| matches!(t.0, Kind::Word | Kind::Ident)).and_then(|_| name(i));
+        i += usize::from(alias.is_some());
+        found.push(TableRef { schema, name: table, alias, at });
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

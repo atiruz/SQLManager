@@ -10,6 +10,9 @@ macOS (SwiftUI), Windows y Linux (egui).
 - [x] Conservar todos los resultados o solo el último
 - [x] Cerrar pestañas con el botón central
 - [x] Confirmación al cerrar la aplicación, con aviso de lo que se perdería
+- [x] Interfaz en español o inglés, según el sistema o la configuración
+- [x] Aviso de versión nueva, con descarga e instalación
+- [x] Ctrl+Espacio ofrece las columnas de las tablas de la consulta
 - [x] Tema claro / oscuro
 
 ## Árbol e inicio

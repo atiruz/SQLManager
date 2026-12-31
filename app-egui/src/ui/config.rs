@@ -1,4 +1,5 @@
 //! Importar y exportar la configuración, y contraseñas por servidor.
+use crate::core::i18n::{fill, tr};
 use super::{icons::{self, Glyph}, tree::server_heading, App};
 use crate::core::{
     config::{Config, Parts},
@@ -26,22 +27,40 @@ pub struct Passwords(Vec<Entry>);
 
 impl App {
     pub(super) fn config_menu(&mut self, ui: &mut egui::Ui) {
-        let menu = ui.menu_button(icons::padded("Configuración"), |ui| {
-            if ui.button("Importar…").clicked() {
+        let menu = ui.menu_button(icons::padded(tr("Configuración")), |ui| {
+            if ui.button(tr("Importar…")).clicked() {
                 ui.close_menu();
                 self.pick_import();
             }
-            if ui.button("Exportar…").clicked() {
+            if ui.button(tr("Exportar…")).clicked() {
                 ui.close_menu();
                 self.export_config();
             }
             ui.separator();
-            if ui.button("Contraseñas por servidor…").clicked() {
+            if ui.button(tr("Contraseñas por servidor…")).clicked() {
                 ui.close_menu();
                 self.ask_passwords(None, None);
             }
             ui.separator();
-            if ui.button("Acerca de SQLManager").clicked() {
+            ui.menu_button(tr("Idioma"), |ui| {
+                let current = self.store.setting("language").ok().flatten().unwrap_or_default();
+                for (code, name) in [("", tr("Del sistema")), ("es", "Español"), ("en", "English")] {
+                    if ui.radio(current == code, name).clicked() {
+                        ui.close_menu();
+                        let saved = self.store.set_setting("language", code);
+                        if self.report(saved).is_some() {
+                            self.status = tr("El idioma cambia al volver a abrir SQLManager.").into();
+                            self.toasts.push(&self.status, false);
+                        }
+                    }
+                }
+            });
+            ui.separator();
+            if ui.button(tr("Buscar actualizaciones…")).clicked() {
+                ui.close_menu();
+                self.check_updates(true);
+            }
+            if ui.button(tr("Acerca de SQLManager")).clicked() {
                 ui.close_menu();
                 self.about = true;
             }
@@ -50,10 +69,10 @@ impl App {
     }
 
     pub(super) fn pick_import(&mut self) {
-        let dialog = rfd::FileDialog::new().add_filter("Configuración (.json o .reg)", &["json", "reg"]);
+        let dialog = rfd::FileDialog::new().add_filter(tr("Configuración (.json o .reg)"), &["json", "reg"]);
         let Some(path) = dialog.pick_file() else { return };
         let read = std::fs::read(&path)
-            .with_context(|| format!("No se puede leer {}", path.display()))
+            .with_context(|| fill(tr("No se puede leer {}"), &[&path.display()]))
             .and_then(|bytes| Config::read(&bytes));
         if let Some(config) = self.report(read) {
             let file = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -72,7 +91,7 @@ impl App {
             Ok(c.connections.len())
         });
         if let Some(count) = self.report(written) {
-            self.status = format!("Exportadas {count} conexiones a {} (sin contraseñas)", path.display());
+            self.status = fill(tr("Exportadas {} conexiones a {} (sin contraseñas)"), &[&count, &path.display()]);
         }
     }
 
@@ -122,13 +141,7 @@ impl App {
         let tabs = self.editor.import(summary.queries);
         let windows = self.editor.import_objects(summary.windows);
         self.save_session();
-        self.status = format!(
-            "Importado: {} conexiones nuevas ({} ya estaban), {tabs} consultas, {windows} fichas, {} plantillas, {} favoritos",
-            summary.added.len(),
-            summary.existing,
-            summary.templates,
-            summary.favorites
-        );
+        self.status = fill(tr("Importado: {} conexiones nuevas ({} ya estaban), {} consultas, {} fichas, {} plantillas, {} favoritos"), &[&summary.added.len(), &summary.existing, &tabs, &windows, &summary.templates, &summary.favorites]);
         self.ask_passwords(None, Some(&summary.added));
         Ok(())
     }
@@ -142,29 +155,29 @@ impl App {
         let Some(import) = &mut self.import else { return };
         let existing = import.config.already_saved(&self.profiles);
         let (mut open, mut accept, mut cancel) = (true, false, false);
-        egui::Window::new("Importar configuración").open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(tr("Importar configuración")).open(&mut open).collapsible(false).show(ctx, |ui| {
             let (c, p) = (&import.config, &mut import.parts);
             ui.label(&import.file);
             ui.add_space(4.0);
             let total = c.connections.len();
-            let label = format!("Conexiones: {total} ({existing} ya registradas: se conservan y reciben lo suyo)");
+            let label = fill(tr("Conexiones: {} ({} ya registradas: se conservan y reciben lo suyo)"), &[&total, &existing]);
             ui.add_enabled(total > 0, egui::Checkbox::new(&mut p.connections, label));
             let (queries, windows) = (c.queries.len(), c.windows.len());
-            let label = format!("Consultas y ventanas: {queries} pestañas y {windows} fichas (se añaden a las que haya)");
+            let label = fill(tr("Consultas y ventanas: {} pestañas y {} fichas (se añaden a las que haya)"), &[&queries, &windows]);
             ui.add_enabled(queries + windows > 0, egui::Checkbox::new(&mut p.queries, label));
             let templates = c.templates.as_ref().map_or(0, |t| t.list.len());
-            let label = format!("Plantillas de teclado: {templates} (sustituyen a las de igual abreviatura)");
+            let label = fill(tr("Plantillas de teclado: {} (sustituyen a las de igual abreviatura)"), &[&templates]);
             ui.add_enabled(templates > 0, egui::Checkbox::new(&mut p.templates, label));
-            let label = format!("Consultas favoritas: {}", c.favorites.len());
+            let label = fill(tr("Consultas favoritas: {}"), &[&c.favorites.len()]);
             ui.add_enabled(!c.favorites.is_empty(), egui::Checkbox::new(&mut p.favorites, label));
-            ui.add_enabled(!c.settings.is_empty(), egui::Checkbox::new(&mut p.settings, "Preferencias"));
+            ui.add_enabled(!c.settings.is_empty(), egui::Checkbox::new(&mut p.settings, tr("Preferencias")));
             for note in &c.notes {
                 ui.colored_label(ui.visuals().warn_fg_color, note);
             }
             ui.separator();
             ui.horizontal(|ui| {
-                accept = ui.button("Importar").clicked();
-                cancel = ui.button("Cancelar").clicked();
+                accept = ui.button(tr("Importar")).clicked();
+                cancel = ui.button(tr("Cancelar")).clicked();
             });
         });
         if accept {
@@ -180,13 +193,13 @@ impl App {
     fn passwords_ui(&mut self, ctx: &egui::Context) {
         let Some(passwords) = &mut self.server_passwords else { return };
         let (mut open, mut save, mut cancel) = (true, false, false);
-        egui::Window::new("Contraseñas por servidor").open(&mut open).collapsible(false).show(ctx, |ui| {
-            ui.label("Se guardan en el llavero. Las casillas vacías no cambian nada.");
+        egui::Window::new(tr("Contraseñas por servidor")).open(&mut open).collapsible(false).show(ctx, |ui| {
+            ui.label(tr("Se guardan en el llavero. Las casillas vacías no cambian nada."));
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                 egui::Grid::new("server-passwords").num_columns(3).striped(true).show(ui, |ui| {
                     for e in &mut passwords.0 {
                         ui.label(&e.label);
-                        ui.weak(format!("{} bases", e.ids.len()));
+                        ui.weak(fill(tr("{} bases"), &[&e.ids.len()]));
                         ui.add(egui::TextEdit::singleline(&mut e.password).password(true).desired_width(200.0));
                         ui.end_row();
                     }
@@ -194,8 +207,8 @@ impl App {
             });
             ui.separator();
             ui.horizontal(|ui| {
-                save = ui.button("Guardar").clicked();
-                cancel = ui.button("Cerrar").clicked();
+                save = ui.button(tr("Guardar")).clicked();
+                cancel = ui.button(tr("Cerrar")).clicked();
             });
         });
         if save {
@@ -212,7 +225,7 @@ impl App {
                         // La próxima conexión lee la nueva del llavero.
                         self.passwords.remove(id);
                     }
-                    self.status = format!("Contraseña guardada en {} conexiones", chosen.len());
+                    self.status = fill(tr("Contraseña guardada en {} conexiones"), &[&chosen.len()]);
                 }
             }
         } else if cancel || !open {

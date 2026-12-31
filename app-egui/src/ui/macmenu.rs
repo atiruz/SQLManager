@@ -1,5 +1,6 @@
 //! Menús en la barra del sistema de macOS. Se añaden al menú que ya crea la
 //! ventana; no llevan atajos propios para no quitarle teclas al editor.
+use crate::core::i18n::tr;
 use super::palette::MENUS;
 use objc2::rc::Retained;
 use objc2::{declare_class, msg_send_id, mutability, sel, ClassType, DeclaredClass};
@@ -39,7 +40,7 @@ pub fn install(send: impl Fn(usize) + 'static) {
     let target: Retained<Target> = unsafe { msg_send_id![super(this), init] };
     let mut tag = 0;
     for (title, commands) in MENUS {
-        let menu = unsafe { NSMenu::initWithTitle(mtm.alloc(), &NSString::from_str(title)) };
+        let menu = unsafe { NSMenu::initWithTitle(mtm.alloc(), &NSString::from_str(tr(title))) };
         for command in commands {
             let Some(command) = command else {
                 menu.addItem(&NSMenuItem::separatorItem(mtm));

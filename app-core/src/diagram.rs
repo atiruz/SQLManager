@@ -1,5 +1,6 @@
 //! Diagrama de un esquema: sus tablas, columnas y claves foráneas, ya
 //! colocados. Las interfaces solo dibujan, así todas se ven igual.
+use crate::i18n::{fill, tr};
 use super::db::describe;
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -124,7 +125,7 @@ pub async fn load(client: &Client, schema: &str) -> Result<Diagram> {
         });
     }
     if tables.len() > MOST {
-        bail!("El esquema tiene {} tablas; el diagrama admite hasta {MOST}", tables.len());
+        bail!("{}", fill(tr("El esquema tiene {} tablas; el diagrama admite hasta {}"), &[&tables.len(), &MOST]));
     }
     Ok(arrange(tables, &references, &places))
 }

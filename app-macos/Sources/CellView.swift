@@ -16,7 +16,7 @@ struct CellSheet: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let value: String?
-    @State private var page = "Texto"
+    @State private var page = L("Texto")
     /// El valor sangrado y en colores, si es XML.
     @State private var xml: AttributedString?
     @State private var check: XmlCheck?
@@ -35,7 +35,7 @@ struct CellSheet: View {
 
     private func chooseSchema() {
         let panel = NSOpenPanel()
-        panel.message = "Esquema XSD con el que validar"
+        panel.message = L("Esquema XSD con el que validar")
         panel.allowedContentTypes = UTType(filenameExtension: "xsd").map { [$0, .xml] } ?? []
         guard panel.runModal() == .OK, let url = panel.url else { return }
         schema = url
@@ -45,10 +45,10 @@ struct CellSheet: View {
 
     @ViewBuilder private var validation: some View {
         HStack {
-            Button("Comprobar formato") { validate(nil) }
-            Button("Validar con XSD…") { chooseSchema() }
+            Button(L("Comprobar formato")) { validate(nil) }
+            Button(L("Validar con XSD…")) { chooseSchema() }
             if let schema {
-                Button("Validar con «\(schema.lastPathComponent)»") { validate(schema) }
+                Button(L("Validar con «{}»", schema.lastPathComponent)) { validate(schema) }
                     .help(schema.path)
             }
         }
@@ -127,7 +127,7 @@ struct CellSheet: View {
         VStack(alignment: .leading) {
             Text(title).font(.headline)
             Picker("", selection: $page) {
-                ForEach(["Texto"] + (xml == nil ? [] : ["XML"]) + ["Hexadecimal"] + (image == nil ? [] : ["Imagen"]), id: \.self) { Text($0).tag($0) }
+                ForEach([L("Texto")] + (xml == nil ? [] : ["XML"]) + ["Hexadecimal"] + (image == nil ? [] : [L("Imagen")]), id: \.self) { Text($0).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -135,14 +135,14 @@ struct CellSheet: View {
             GeometryReader { area in
             ScrollView([.vertical, .horizontal]) {
                 Group {
-                if page == "Imagen", let image {
+                if page == L("Imagen"), let image {
                     Image(nsImage: image)
                 } else if page == "XML", let xml {
                     Text(xml)
                         .font(.system(.body, design: .monospaced))
                         .textSelection(.enabled)
                 } else {
-                    Text(page == "Texto" ? String((value ?? "NULL").prefix(20000)) : hex)
+                    Text(page == L("Texto") ? String((value ?? "NULL").prefix(20000)) : hex)
                         .font(.system(.body, design: .monospaced))
                         .textSelection(.enabled)
                 }
@@ -151,19 +151,19 @@ struct CellSheet: View {
             }
             }
             HStack {
-                Button("Copiar") {
+                Button(L("Copiar")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(value ?? "", forType: .string)
                 }
                 Spacer()
-                Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
         }
         .padding()
         .frame(width: 720, height: 480)
         .onAppear {
             xml = Self.colored(value, bytes: bytes)
-            if image != nil { page = "Imagen" } else if xml != nil { page = "XML" }
+            if image != nil { page = L("Imagen") } else if xml != nil { page = "XML" }
         }
     }
 }

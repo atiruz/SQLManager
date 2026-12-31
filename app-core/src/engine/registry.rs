@@ -1,5 +1,6 @@
 //! Registros en bloque: bases de cada servidor, cambios comunes y contraseñas.
 use super::{lock, Engine, EngineError};
+use crate::i18n::{fill, tr};
 use crate::store::{self, Profile};
 use std::collections::BTreeSet;
 
@@ -42,8 +43,8 @@ fn heading(list: &[Profile]) -> String {
     let Some(first) = list.first() else { return String::new() };
     let mut address = store::address(&first.host, first.port);
     if first.ssh_enabled {
-        let kind = if first.http_tunnel { "el proxy" } else { "SSH" };
-        address = format!("{address} por {kind} {}", first.ssh_host);
+        let kind = if first.http_tunnel { tr("el proxy") } else { "SSH" };
+        address = fill(tr("{} por {} {}"), &[&address, &kind, &first.ssh_host]);
     }
     match list.iter().find(|p| !p.host_alias.trim().is_empty()) {
         Some(p) => format!("{} ({address})", p.host_alias.trim()),

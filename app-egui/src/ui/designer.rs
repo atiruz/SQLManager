@@ -1,4 +1,5 @@
 //! Formulario para crear una tabla o modificar sus columnas.
+use crate::core::i18n::{fill, tr};
 use super::{
     script::{After, Script},
     App,
@@ -69,12 +70,12 @@ impl App {
         }
         let Some(d) = &mut self.designer else { return };
         let (mut open, mut save) = (true, false);
-        let title = if d.existing.is_some() { "Modificar tabla" } else { "Nueva tabla" };
+        let title = if d.existing.is_some() { tr("Modificar tabla") } else { tr("Nueva tabla") };
         egui::Window::new(title).id(egui::Id::new("designer")).open(&mut open).default_width(760.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Esquema");
+                ui.label(tr("Esquema"));
                 ui.add_enabled(d.existing.is_none(), egui::TextEdit::singleline(&mut d.schema).desired_width(140.0));
-                ui.label("Tabla");
+                ui.label(tr("Tabla"));
                 ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(240.0));
             });
             ui.separator();
@@ -82,7 +83,7 @@ impl App {
             let mut drop_new = None;
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                 egui::Grid::new("designer-columns").num_columns(6).striped(true).show(ui, |ui| {
-                    for title in ["Columna", "Tipo", "No nulo", "Valor por defecto", "Clave", ""] {
+                    for title in [tr("Columna"), tr("Tipo"), tr("No nulo"), tr("Valor por defecto"), tr("Clave"), ""] {
                         ui.strong(title);
                     }
                     ui.end_row();
@@ -92,7 +93,7 @@ impl App {
                         ui.add_enabled_ui(active, |ui| {
                             ui.horizontal(|ui| {
                                 ui.add(egui::TextEdit::singleline(&mut c.spec.data_type).desired_width(170.0));
-                                ui.menu_button("Lista", |ui| {
+                                ui.menu_button(tr("Lista"), |ui| {
                                     // La identidad solo se puede declarar al crear la columna.
                                     for kind in TYPES.iter().filter(|t| c.original.is_none() || !t.contains("IDENTITY")) {
                                         if ui.button(*kind).clicked() {
@@ -106,7 +107,7 @@ impl App {
                         ui.add_enabled(active, egui::Checkbox::new(&mut c.spec.not_null, ""));
                         ui.add_enabled(active, egui::TextEdit::singleline(&mut c.spec.default).desired_width(150.0).min_size(egui::vec2(150.0, 0.0)));
                         ui.add_enabled(creating, egui::Checkbox::new(&mut c.spec.primary_key, ""));
-                        let label = if c.removed { "Recuperar" } else { "Quitar" };
+                        let label = if c.removed { tr("Recuperar") } else { tr("Quitar") };
                         if ui.button(label).clicked() {
                             if c.original.is_some() {
                                 c.removed = !c.removed;
@@ -121,7 +122,7 @@ impl App {
             if let Some(i) = drop_new {
                 d.columns.remove(i);
             }
-            if ui.button("Agregar columna").clicked() {
+            if ui.button(tr("Agregar columna")).clicked() {
                 let spec = ColumnSpec { data_type: "TEXT".into(), ..Default::default() };
                 d.columns.push(ColumnEdit { spec, ..Default::default() });
             }
@@ -129,7 +130,7 @@ impl App {
             let complete = !d.name.trim().is_empty()
                 && !d.schema.trim().is_empty()
                 && d.columns.iter().all(|c| c.removed || (!c.spec.name.trim().is_empty() && !c.spec.data_type.trim().is_empty()));
-            save = ui.add_enabled(complete, egui::Button::new("Revisar SQL…")).clicked();
+            save = ui.add_enabled(complete, egui::Button::new(tr("Revisar SQL…"))).clicked();
         });
         if save {
             let statements = match &d.existing {
@@ -138,7 +139,7 @@ impl App {
             };
             let removed = d.columns.iter().filter(|c| c.removed && c.original.is_some()).count();
             let mut script = Script::new(conn, title, statements, After::Designer);
-            script.warning = (removed > 0).then(|| format!("Se borrarán {removed} columnas con todos sus datos."));
+            script.warning = (removed > 0).then(|| fill(tr("Se borrarán {} columnas con todos sus datos."), &[&removed]));
             self.review(script);
         }
         if !open {

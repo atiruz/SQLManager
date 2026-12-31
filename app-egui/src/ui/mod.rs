@@ -1,5 +1,6 @@
 //! Interfaz gráfica. Las operaciones de red se ejecutan en tokio y devuelven
 //! un cierre que actualiza el estado en el hilo de la interfaz.
+use crate::core::i18n::{tr};
 mod code;
 mod colors;
 mod config;
@@ -30,10 +31,12 @@ mod script;
 mod server;
 mod tools;
 mod tree;
+mod updates;
 mod welcome;
 mod windows;
 mod wizard;
 
+use crate::core::i18n;
 use crate::core::store::address;
 use crate::core::{
     templates::Templates,
@@ -111,6 +114,9 @@ pub struct App {
     /// Se está preguntando si salir, y si ya se aceptó.
     quitting: bool,
     quit_confirmed: bool,
+    updating: updates::Updating,
+    /// Versión recién instalada que se abre al salir.
+    relaunch: Option<std::path::PathBuf>,
     tree: tree::Tree,
     editor: editor::Editor,
     tools: tools::Tools,
@@ -125,11 +131,13 @@ impl App {
         let dir = match std::env::var_os("PGMRT_DATA_DIR") {
             Some(dir) => dir.into(),
             None => directories::ProjectDirs::from("", "", "PgManagerRT")
-                .context("Sin carpeta de usuario")?
+                .context(tr("Sin carpeta de usuario"))?
                 .data_dir()
                 .to_path_buf(),
         };
         let store = Store::open(&dir.join("pgmanagerrt.db"))?;
+        let language = store.setting("language")?.unwrap_or_default();
+        i18n::set_language(i18n::choose(&language, &i18n::system_language()));
         let profiles = store.profiles()?;
         let (sender, receiver) = mpsc::channel();
         let mut app = Self {
@@ -165,12 +173,14 @@ impl App {
             closing: None,
             quitting: false,
             quit_confirmed: false,
+            updating: Default::default(),
+            relaunch: None,
             profiles,
             links: HashMap::new(),
             passwords: HashMap::new(),
             active: None,
             next_epoch: 0,
-            status: "Doble clic en una conexión para abrirla".into(),
+            status: tr("Doble clic en una conexión para abrirla").into(),
             working: false,
             tree: Default::default(),
             editor: Default::default(),
@@ -197,6 +207,7 @@ impl App {
             app.writing.list = crate::core::favorites::from_json(&saved);
         }
         app.editor.park();
+        app.check_updates(false);
         let recent = app.store.recent()?;
         app.tree = tree::Tree::starting_at(recent.first().and_then(|&id| app.profile(id)));
         Ok(app)
@@ -296,9 +307,9 @@ impl App {
 
     fn disconnect(&mut self, id: i64) {
         self.status = if self.editor.has_pending(id) {
-            "Desconectado: la transacción sin confirmar se revirtió".into()
+            tr("Desconectado: la transacción sin confirmar se revirtió").into()
         } else {
-            "Desconectado".into()
+            tr("Desconectado").into()
         };
         self.links.remove(&id);
         self.extras.close(id);
@@ -316,6 +327,9 @@ impl App {
 impl eframe::App for App {
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.save_session();
+        if let Some(target) = &self.relaunch {
+            crate::core::update::relaunch(target);
+        }
     }
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
@@ -369,6 +383,7 @@ impl eframe::App for App {
         self.script_ui(ctx);
         self.delete_ui(ctx);
         self.close_ui(ctx);
+        self.update_ui(ctx);
         self.quit_ui(ctx);
         self.templates_ui(ctx);
         self.params_ui(ctx);
@@ -399,9 +414,9 @@ impl App {
         let current = ui.ctx().options(|o| o.theme_preference);
         let mut chosen = current;
         let name = |t| match t {
-            Light => "Claro",
-            Dark => "Oscuro",
-            System => "Sistema",
+            Light => tr("Claro"),
+            Dark => tr("Oscuro"),
+            System => tr("Sistema"),
         };
         egui::ComboBox::from_id_salt("theme").selected_text(name(current)).width(80.0).show_ui(ui, |ui| {
             for theme in [System, Light, Dark] {
@@ -427,8 +442,8 @@ impl App {
         ui.add_space(3.0);
         ui.horizontal_wrapped(|ui| {
             self.database_menu(ui);
-            let help = "Registrar una base o todas las de un servidor";
-            if icons::button(ui, Glyph::Plus, "Registrar").on_hover_text(help).clicked() {
+            let help = tr("Registrar una base o todas las de un servidor");
+            if icons::button(ui, Glyph::Plus, tr("Registrar")).on_hover_text(help).clicked() {
                 self.command(Command::Register);
             }
             let session = self.active.and_then(|id| Some((id, self.session(id)?)));
@@ -445,20 +460,20 @@ impl App {
                         colors::dot(ui, color);
                     }
                     ui.strong(&s.profile.name).on_hover_text(details);
-                    if icons::button(ui, Glyph::Cross, "Desconectar").clicked() {
+                    if icons::button(ui, Glyph::Cross, tr("Desconectar")).clicked() {
                         self.disconnect(*id);
                     }
                 }
                 None => {
-                    ui.weak("sin conexión");
+                    ui.weak(tr("sin conexión"));
                 }
             }
 
             ui.separator();
-            if icons::button(ui, Glyph::Query, "Nueva consulta").on_hover_text("⌘/Ctrl+N").clicked() {
+            if icons::button(ui, Glyph::Query, tr("Nueva consulta")).on_hover_text("⌘/Ctrl+N").clicked() {
                 self.command(Command::NewQuery);
             }
-            if icons::button(ui, Glyph::Clock, "Historial").on_hover_text("Consultas ejecutadas").clicked() {
+            if icons::button(ui, Glyph::Clock, tr("Historial")).on_hover_text(tr("Consultas ejecutadas")).clicked() {
                 self.command(Command::History);
             }
 
@@ -466,7 +481,7 @@ impl App {
             self.extras_menu(ui);
             ui.add_enabled_ui(session.is_some(), |ui| self.tools_menu(ui));
             let users = !self.profiles.is_empty();
-            if icons::enabled(ui, users, Glyph::Users, "Usuarios").on_hover_text("Usuarios y grupos").clicked() {
+            if icons::enabled(ui, users, Glyph::Users, tr("Usuarios")).on_hover_text(tr("Usuarios y grupos")).clicked() {
                 self.command(Command::Users);
             }
 
@@ -474,8 +489,8 @@ impl App {
             self.config_menu(ui);
             self.theme_picker(ui);
             ui.separator();
-            let search = icons::button(ui, Glyph::Search, "Buscar  ⌘K");
-            if search.on_hover_text("Ir a una acción, base u objeto").clicked() {
+            let search = icons::button(ui, Glyph::Search, tr("Buscar  ⌘K"));
+            if search.on_hover_text(tr("Ir a una acción, base u objeto")).clicked() {
                 self.command(Command::Palette);
             }
         });

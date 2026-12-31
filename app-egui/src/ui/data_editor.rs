@@ -1,4 +1,5 @@
 //! Edición de los datos de una tabla: modificar, insertar y borrar filas.
+use crate::core::i18n::{fill, tr};
 use super::grid;
 use super::{
     script::{After, Script},
@@ -72,7 +73,7 @@ impl DataEditor {
 impl App {
     pub(super) fn open_data_editor(&mut self, conn: i64, d: &Details) {
         if self.data.as_ref().is_some_and(|e| !e.changes.is_empty()) {
-            self.status = "Aplique o descarte los cambios del editor de datos abierto".into();
+            self.status = tr("Aplique o descarte los cambios del editor de datos abierto").into();
             return;
         }
         let limit = self.profile(conn).map_or(0, |p| p.row_limit);
@@ -149,7 +150,7 @@ impl App {
         }
         let Some(e) = &mut self.data else { return };
         let (mut open, mut reload, mut apply) = (true, false, false);
-        let title = format!("Datos de {}.{}", e.schema, e.table);
+        let title = fill(tr("Datos de {}.{}"), &[&e.schema, &e.table]);
         let mut window = egui::Window::new(title).id(egui::Id::new("data-editor")).default_size([820.0, 480.0]);
         if e.changes.is_empty() {
             window = window.open(&mut open);
@@ -157,37 +158,37 @@ impl App {
         window.show(ctx, |ui| {
             let clean = e.changes.is_empty();
             ui.horizontal_wrapped(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut e.filter).hint_text("Condición WHERE").desired_width(220.0));
-                if ui.add_enabled(clean && !e.loading, egui::Button::new("Cargar")).clicked() {
+                ui.add(egui::TextEdit::singleline(&mut e.filter).hint_text(tr("Condición WHERE")).desired_width(220.0));
+                if ui.add_enabled(clean && !e.loading, egui::Button::new(tr("Cargar"))).clicked() {
                     e.offset = 0;
                     reload = true;
                 }
-                if ui.add_enabled(clean && e.offset > 0, egui::Button::new("< Anteriores")).clicked() {
+                if ui.add_enabled(clean && e.offset > 0, egui::Button::new(tr("< Anteriores"))).clicked() {
                     e.offset = e.offset.saturating_sub(e.page.into());
                     reload = true;
                 }
-                if ui.add_enabled(clean && e.rows.len() == e.page as usize, egui::Button::new("Siguientes >")).clicked() {
+                if ui.add_enabled(clean && e.rows.len() == e.page as usize, egui::Button::new(tr("Siguientes >"))).clicked() {
                     e.offset += u64::from(e.page);
                     reload = true;
                 }
-                ui.weak(format!("filas {} a {}", e.offset + 1, e.offset + e.rows.len() as u64));
+                ui.weak(fill(tr("filas {} a {}"), &[&(e.offset + 1), &(e.offset + e.rows.len() as u64)]));
                 if e.loading {
                     ui.spinner();
                 }
             });
             if !e.columns.iter().any(|c| c.primary_key) {
-                ui.colored_label(ui.visuals().warn_fg_color, "Sin clave primaria: solo se pueden insertar filas.");
+                ui.colored_label(ui.visuals().warn_fg_color, tr("Sin clave primaria: solo se pueden insertar filas."));
             }
             if !e.message.is_empty() {
                 ui.colored_label(ui.visuals().error_fg_color, &e.message);
             }
             ui.horizontal(|ui| {
-                if ui.button("Nueva fila").clicked() {
+                if ui.button(tr("Nueva fila")).clicked() {
                     e.changes.inserted.push(vec![None; e.columns.len()]);
                     e.select(e.rows.len() + e.changes.inserted.len() - 1, 0);
                 }
                 let row = e.selected.map(|s| s.0);
-                if ui.add_enabled(row.is_some(), egui::Button::new("Borrar / recuperar fila")).clicked() {
+                if ui.add_enabled(row.is_some(), egui::Button::new(tr("Borrar / recuperar fila"))).clicked() {
                     if let Some(row) = row {
                         match row.checked_sub(e.rows.len()) {
                             Some(new) => {
@@ -202,17 +203,12 @@ impl App {
                         }
                     }
                 }
-                if ui.add_enabled(!clean, egui::Button::new("Descartar")).clicked() {
+                if ui.add_enabled(!clean, egui::Button::new(tr("Descartar"))).clicked() {
                     e.changes = Changes::default();
                     e.selected = None;
                 }
-                apply = ui.add_enabled(!clean, egui::Button::new("Revisar y aplicar…")).clicked();
-                ui.weak(format!(
-                    "{} celdas · {} nuevas · {} a borrar",
-                    e.changes.updates.len(),
-                    e.changes.inserted.len(),
-                    e.changes.deleted.len()
-                ));
+                apply = ui.add_enabled(!clean, egui::Button::new(tr("Revisar y aplicar…"))).clicked();
+                ui.weak(fill(tr("{} celdas · {} nuevas · {} a borrar"), &[&e.changes.updates.len(), &e.changes.inserted.len(), &e.changes.deleted.len()]));
             });
             // Barra de edición de la celda seleccionada.
             if let Some((row, column)) = e.selected {
@@ -221,7 +217,7 @@ impl App {
                     ui.weak(&e.columns[column].data_type);
                     let editable = e.editable(row, column);
                     let hint = match e.value(row, column) {
-                        None => "por defecto",
+                        None => tr("por defecto"),
                         Some(None) => "NULL",
                         Some(Some(_)) => "",
                     };
@@ -234,20 +230,20 @@ impl App {
                         e.set(row, column, Some(Some(e.buffer.clone())));
                     }
                     let value = e.value(row, column).flatten();
-                    if ui.add_enabled(value.is_some(), egui::Button::new("Ver")).clicked() {
+                    if ui.add_enabled(value.is_some(), egui::Button::new(tr("Ver"))).clicked() {
                         e.viewer = value.map(|v| grid::Viewer::new(e.columns[column].name.clone(), &v));
                     }
                     if ui.add_enabled(editable, egui::Button::new("NULL")).clicked() {
                         e.set(row, column, Some(None));
                         e.buffer.clear();
                     }
-                    if ui.add_enabled(editable, egui::Button::new("Restablecer")).clicked() {
+                    if ui.add_enabled(editable, egui::Button::new(tr("Restablecer"))).clicked() {
                         e.set(row, column, None);
                         e.select(row, column);
                     }
                 });
             } else {
-                ui.weak("Seleccione una celda para editarla.");
+                ui.weak(tr("Seleccione una celda para editarla."));
             }
             ui.separator();
             let total = e.rows.len() + e.changes.inserted.len();
@@ -279,7 +275,7 @@ impl App {
                                 if moved && e.selected.is_some_and(|s| s.1 == at) {
                                     ui.scroll_to_rect(ui.max_rect(), None);
                                 }
-                                let key = if c.primary_key { " (clave)" } else { "" };
+                                let key = if c.primary_key { tr(" (clave)") } else { "" };
                                 ui.strong(format!("{}{key}", c.name));
                             });
                         }
@@ -290,7 +286,7 @@ impl App {
                             let deleted = e.changes.deleted.contains(&row);
                             table_row.col(|ui| {
                                 ui.weak(if row >= e.rows.len() {
-                                    "nueva"
+                                    tr("nueva")
                                 } else if deleted {
                                     "borrar"
                                 } else {
@@ -307,7 +303,7 @@ impl App {
                                             v.chars().take(300).collect::<String>().replace('\n', " \\n "),
                                         ),
                                         Some(None) => egui::RichText::new("NULL").weak().italics(),
-                                        None => egui::RichText::new("por defecto").weak().italics(),
+                                        None => egui::RichText::new(tr("por defecto")).weak().italics(),
                                     };
                                     if changed && value.is_some() {
                                         text = text.color(ui.visuals().warn_fg_color);
@@ -357,9 +353,9 @@ impl App {
             match edit::statements(&e.schema, &e.table, &e.columns, &e.rows, &e.changes) {
                 Ok(statements) => {
                     let deleted = e.changes.deleted.len();
-                    let mut script = Script::new(e.conn, "Aplicar cambios a los datos", statements, After::Data);
+                    let mut script = Script::new(e.conn, tr("Aplicar cambios a los datos"), statements, After::Data);
                     script.one_row = true;
-                    script.warning = (deleted > 0).then(|| format!("Se borrarán {deleted} filas."));
+                    script.warning = (deleted > 0).then(|| fill(tr("Se borrarán {} filas."), &[&deleted]));
                     self.review(script);
                 }
                 Err(error) => self.status = format!("{error:#}"),

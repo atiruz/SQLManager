@@ -1,5 +1,6 @@
 //! Compilación de funciones y procedimientos: se prueban en una transacción que
 //! se revierte, y solo se guardan cuando se confirma.
+use crate::i18n::{tr};
 use super::{
     catalog,
     db::{self, Session},
@@ -72,7 +73,7 @@ async fn run(c: &Client, text: &str, loaded: &Loaded) -> Result<bool, Failure> {
     // No quedarse esperando a quien tenga bloqueada la función.
     c.batch_execute("SET LOCAL lock_timeout = '10s'").await.map_err(db::describe)?;
     if definition(c, loaded.oid).await?.as_ref() != Some(&loaded.definition) {
-        return Err(anyhow!("La función cambió en el servidor desde que se abrió. Copie su texto y pulse Actualizar.").into());
+        return Err(anyhow!(tr("La función cambió en el servidor desde que se abrió. Copie su texto y pulse Actualizar.")).into());
     }
     let before = count(c).await?;
     // El protocolo extendido admite una sola sentencia: no se puede colar un COMMIT.

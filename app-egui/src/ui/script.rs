@@ -1,4 +1,5 @@
 //! Todo cambio hecho con formularios se revisa aquí antes de ejecutarse.
+use crate::core::i18n::{fill, tr};
 use crate::core::store::address;
 use super::App;
 use crate::core::{edit, sql, store::HistoryEntry};
@@ -52,9 +53,9 @@ impl App {
     /// Abre la revisión; si no hay nada que ejecutar, lo dice.
     pub(super) fn review(&mut self, script: Script) {
         if script.statements.is_empty() {
-            self.status = "No hay cambios".into();
+            self.status = tr("No hay cambios").into();
         } else if self.script.as_ref().is_some_and(|s| s.running) {
-            self.status = "Espere a que termine la operación en curso".into();
+            self.status = tr("Espere a que termine la operación en curso").into();
         } else {
             self.script = Some(script);
         }
@@ -69,7 +70,7 @@ impl App {
         script.error = None;
         let Some(session) = self.session(conn) else {
             self.script = None;
-            self.status = "La conexión está cerrada".into();
+            self.status = tr("La conexión está cerrada").into();
             return;
         };
         let (connection, database) = (session.profile.name.clone(), session.profile.database.clone());
@@ -92,7 +93,7 @@ impl App {
                 match error {
                     None => {
                         app.script = None;
-                        app.status = "Cambios aplicados".into();
+                        app.status = tr("Cambios aplicados").into();
                         app.after_script(conn, after);
                     }
                     Some(e) => {
@@ -127,7 +128,7 @@ impl App {
 
     pub(super) fn script_ui(&mut self, ctx: &egui::Context) {
         let Some(s) = &self.script else { return };
-        let target = self.profile(s.conn).map_or_else(String::new, |p| format!("{} en {}", p.database, address(&p.host, p.port)));
+        let target = self.profile(s.conn).map_or_else(String::new, |p| fill(tr("{} en {}"), &[&p.database, &address(&p.host, p.port)]));
         let (mut run, mut close) = (false, false);
         egui::Window::new(&s.title)
             .id(egui::Id::new("script-review"))
@@ -136,7 +137,7 @@ impl App {
             .order(egui::Order::Foreground)
             .default_width(560.0)
             .show(ctx, |ui| {
-                ui.label(format!("Se ejecutará en {target}:"));
+                ui.label(fill(tr("Se ejecutará en {}:"), &[&target]));
                 egui::ScrollArea::both().max_height(260.0).show(ui, |ui| {
                     for statement in &s.statements {
                         ui.monospace(format!("{};", sql::redact(statement)));
@@ -150,8 +151,8 @@ impl App {
                 }
                 ui.separator();
                 ui.horizontal(|ui| {
-                    run = ui.add_enabled(!s.running, egui::Button::new("Ejecutar")).clicked();
-                    close = ui.add_enabled(!s.running, egui::Button::new("Cancelar")).clicked();
+                    run = ui.add_enabled(!s.running, egui::Button::new(tr("Ejecutar"))).clicked();
+                    close = ui.add_enabled(!s.running, egui::Button::new(tr("Cancelar"))).clicked();
                     if s.running {
                         ui.spinner();
                     }

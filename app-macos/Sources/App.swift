@@ -9,6 +9,7 @@ struct PgManagerApp: App {
     init() {
         // `ssh` puede relanzar este ejecutable para pedir la contraseña.
         if answerAskpass() { exit(0) }
+        LanguageChoice.apply()
         do {
             let engine = try Engine.open()
             _model = StateObject(wrappedValue: Model(engine: engine))
@@ -25,59 +26,62 @@ struct PgManagerApp: App {
                 .frame(minWidth: 900, minHeight: 560)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     model.save()
+                    if let target = Updates.pending { relaunch(target: target) }
                 }
                 .onAppear {
                     delegate.watchRunKeys { model.execute() }
                     delegate.watchMiddleClick { model.closeHovered() }
                     delegate.warnings = { model.quitWarnings }
                     delegate.watchCloseButton()
+                    Updates.check(model, asked: false)
                 }
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("Acerca de SQLManager") { showAbout() }
+                Button(L("Acerca de SQLManager")) { showAbout() }
+                Button(L("Buscar actualizaciones…")) { Updates.check(model, asked: true) }
             }
             CommandGroup(replacing: .help) {
-                Button("Acerca de SQLManager") { showAbout() }
+                Button(L("Acerca de SQLManager")) { showAbout() }
             }
             CommandGroup(replacing: .newItem) {
-                Button("Nueva consulta") { model.newTab() }.keyboardShortcut("n")
-                Button("Registrar base de datos…") { model.editing = .init(profile: newProfile()) }
-                Button("Registrar un servidor completo…") { model.wizard = .init(profile: newProfile()) }
-                Button("Usuarios y grupos…") { model.openCurrentUsers() }
+                Button(L("Nueva consulta")) { model.newTab() }.keyboardShortcut("n")
+                Button(L("Registrar base de datos…")) { model.editing = .init(profile: newProfile()) }
+                Button(L("Registrar un servidor completo…")) { model.wizard = .init(profile: newProfile()) }
+                Button(L("Usuarios y grupos…")) { model.openCurrentUsers() }
                 Divider()
-                Button("Administrar registros…") { model.openManager() }
-                Button("Contraseñas por servidor…") { model.passwords = .init() }
+                Button(L("Administrar registros…")) { model.openManager() }
+                Button(L("Contraseñas por servidor…")) { model.passwords = .init() }
                 if !model.orphanTabs.isEmpty {
-                    Button("Traer consultas sin conexión (\(model.orphanTabs.count))") { model.adoptOrphans() }
+                    Button(L("Traer consultas sin conexión ({})", model.orphanTabs.count)) { model.adoptOrphans() }
                 }
-                Button("Importar configuración…") { model.chooseImport() }
-                Button("Exportar configuración…") { model.exportConfig() }
+                Button(L("Importar configuración…")) { model.chooseImport() }
+                Button(L("Exportar configuración…")) { model.exportConfig() }
             }
-            CommandMenu("Herramientas") {
-                Button("Buscar acciones…") { model.showPalette = true }.keyboardShortcut("k")
+            CommandMenu(L("Herramientas")) {
+                Button(L("Buscar acciones…")) { model.showPalette = true }.keyboardShortcut("k")
                 Divider()
                 ToolItems(model: model)
             }
-            CommandMenu("Consulta") {
+            CommandMenu(L("Consulta")) {
                 // F9 y F5 los atiende el monitor de teclado de la ventana.
-                Button("Ejecutar (F9)") { model.execute() }
+                Button(L("Ejecutar (F9)")) { model.execute() }
                 Button("Ejecutar ") { model.execute() }.keyboardShortcut(.return)
-                Button("Cancelar") { model.cancel() }.keyboardShortcut(".")
-                Button("Formatear") { model.format() }.keyboardShortcut("f", modifiers: [.command, .shift])
+                Button(L("Cancelar")) { model.cancel() }.keyboardShortcut(".")
+                Button(L("Formatear")) { model.format() }.keyboardShortcut("f", modifiers: [.command, .shift])
                 Divider()
-                Button("Confirmar transacción") { model.finish(commit: true) }
-                Button("Revertir transacción") { model.finish(commit: false) }
+                Button(L("Confirmar transacción")) { model.finish(commit: true) }
+                Button(L("Revertir transacción")) { model.finish(commit: false) }
                 Divider()
-                Button("Resultados en pestaña") { model.resultsInTab.toggle() }.keyboardShortcut("d")
-                Button("Historial…") { model.showHistory = true }.keyboardShortcut("y")
+                Button(L("Resultados en pestaña")) { model.resultsInTab.toggle() }.keyboardShortcut("d")
+                Button(L("Historial…")) { model.showHistory = true }.keyboardShortcut("y")
                 Divider()
                 Button("Plan (EXPLAIN)") { model.launch(.plan) }
-                Button("Analizar (EXPLAIN ANALYZE)") { model.launch(.analyze) }
-                Button("Consultas favoritas…") { model.showFavorites = true }
-                Button("Plantillas de teclado…") { model.showTemplates = true }
-                Button("Exportar todo…") { model.launch(.export) }
-                Button("Nueva tabla…") { if let conn = model.activeConnection { model.newTable(conn) } }
+                Button(L("Analizar (EXPLAIN ANALYZE)")) { model.launch(.analyze) }
+                Button(L("Consultas favoritas…")) { model.showFavorites = true }
+                Button(L("Plantillas de teclado…")) { model.showTemplates = true }
+                Button(L("Exportar todo…")) { model.launch(.export) }
+                Button(L("Nueva tabla…")) { if let conn = model.activeConnection { model.newTable(conn) } }
                     .disabled(model.activeConnection == nil)
             }
         }
@@ -90,7 +94,7 @@ func showAbout() {
     let centered = NSMutableParagraphStyle()
     centered.alignment = .center
     let credits = NSAttributedString(
-        string: "Administrador de bases de datos PostgreSQL.\nRevisión \(revision())\n\nAplicación hecha por Victor Rommel Zurita.",
+        string: L("Administrador de bases de datos PostgreSQL.\nRevisión {}\n\nAplicación hecha por Victor Rommel Zurita.", revision()),
         attributes: [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.labelColor,
@@ -120,12 +124,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let alert = NSAlert()
-        alert.messageText = "¿Cerrar SQLManager?"
+        alert.messageText = L("¿Cerrar SQLManager?")
         let lines = MainActor.assumeIsolated { warnings() }
-        alert.informativeText = lines.isEmpty ? "Las consultas escritas se conservan." : lines.joined(separator: "\n")
-        alert.addButton(withTitle: "Cerrar")
-        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
-        return alert.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
+        alert.informativeText = lines.isEmpty ? L("Las consultas escritas se conservan.") : lines.joined(separator: "\n")
+        alert.addButton(withTitle: L("Cerrar"))
+        alert.addButton(withTitle: L("Cancelar")).keyEquivalent = "\u{1b}"
+        if alert.runModal() == .alertFirstButtonReturn { return .terminateNow }
+        MainActor.assumeIsolated { Updates.pending = nil }
+        return .terminateCancel
     }
 
     /// El botón central cierra la pestaña o ventana bajo el puntero.

@@ -17,7 +17,7 @@ final class DiagramWindow: ToolWindow {
 extension Model {
     func openDiagram(_ conn: Int64, schema: String) {
         let open = windows.lazy.compactMap { $0 as? DiagramWindow }.first { $0.conn == conn }
-        let window = open ?? DiagramWindow(conn: conn, schema: schema, title: "Diagrama")
+        let window = open ?? DiagramWindow(conn: conn, schema: schema, title: L("Diagrama"))
         if open == nil { windows.append(window) }
         activeWindow = window.id
         loadDiagram(window, schema: schema)
@@ -26,7 +26,7 @@ extension Model {
     func loadDiagram(_ window: DiagramWindow, schema: String) {
         let conn = window.conn
         let database = profiles.first { $0.id == conn }?.database ?? ""
-        window.title = "Diagrama · \(database) · \(schema)"
+        window.title = L("Diagrama · {} · {}", database, schema)
         (window.schema, window.diagram, window.error) = (schema, nil, "")
         background({ try $0.diagram(id: conn, schema: schema) }) { result in
             // Se descarta si entretanto se eligió otro esquema.
@@ -51,19 +51,19 @@ struct DiagramPane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Picker("Esquema", selection: Binding(
+                Picker(L("Esquema"), selection: Binding(
                     get: { window.schema },
                     set: { model.loadDiagram(window, schema: $0) })) {
                     ForEach(schemas, id: \.self) { Text($0) }
                 }
                 .frame(maxWidth: 260)
-                Button("Actualizar") { model.loadDiagram(window, schema: window.schema) }
+                Button(L("Actualizar")) { model.loadDiagram(window, schema: window.schema) }
                 Divider().frame(height: 16)
-                Button("−") { window.zoom = max(0.3, window.zoom - 0.1) }.help("Alejar")
-                Button("\(Int((window.zoom * 100).rounded())) %") { window.zoom = 1 }.help("Tamaño real")
-                Button("+") { window.zoom = min(2, window.zoom + 0.1) }.help("Acercar")
+                Button("−") { window.zoom = max(0.3, window.zoom - 0.1) }.help(L("Alejar"))
+                Button("\(Int((window.zoom * 100).rounded())) %") { window.zoom = 1 }.help(L("Tamaño real"))
+                Button("+") { window.zoom = min(2, window.zoom + 0.1) }.help(L("Acercar"))
                 if let d = window.diagram {
-                    Text("\(d.tables.count) tablas · \(d.links.count) relaciones · doble clic abre una tabla")
+                    Text(L("{} tablas · {} relaciones · doble clic abre una tabla", d.tables.count, d.links.count))
                         .foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -75,7 +75,7 @@ struct DiagramPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let d = window.diagram {
                 if d.tables.isEmpty {
-                    Text("Este esquema no tiene tablas.").foregroundStyle(.secondary)
+                    Text(L("Este esquema no tiene tablas.")).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView([.horizontal, .vertical]) { canvas(d) }

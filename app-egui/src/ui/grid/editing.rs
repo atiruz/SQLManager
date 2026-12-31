@@ -1,5 +1,6 @@
 //! Edición en la propia rejilla: una fila a la vez, que no se guarda hasta
 //! confirmarla. Aquí no se ejecuta nada: se deja la petición para quien la use.
+use crate::core::i18n::{fill, tr};
 use crate::ui::icons::{self, Glyph};
 use super::State;
 use crate::core::{
@@ -92,7 +93,7 @@ impl Editing {
         self.commit_cell(r);
         if !self.editable(r, row, column) {
             if self.draft.as_ref().is_some_and(|d| d.row != row) {
-                self.error = "Confirme o cancele la fila en edición antes de cambiar otra".into();
+                self.error = tr("Confirme o cancele la fila en edición antes de cambiar otra").into();
             }
             return;
         }
@@ -156,7 +157,7 @@ impl Editing {
 pub(super) fn toolbar(ui: &mut egui::Ui, r: &ResultSet, state: &mut State) {
     let Some(meta) = &r.meta else { return };
     if meta.source.is_none() {
-        ui.weak(format!("Solo lectura: {}.", meta.read_only));
+        ui.weak(fill(tr("Solo lectura: {}."), &[&meta.read_only]));
         return;
     }
     let grouped = !state.options.groups.is_empty();
@@ -165,22 +166,22 @@ pub(super) fn toolbar(ui: &mut egui::Ui, r: &ResultSet, state: &mut State) {
     let new_row = e.draft.as_ref().is_some_and(|d| d.row.is_none());
     ui.horizontal_wrapped(|ui| {
         let free = !e.busy && e.draft.is_none();
-        let add = icons::enabled(ui, free && !grouped, Glyph::Plus, "Añadir fila")
-            .on_disabled_hover_text("Confirme la fila en edición y quite la agrupación");
+        let add = icons::enabled(ui, free && !grouped, Glyph::Plus, tr("Añadir fila"))
+            .on_disabled_hover_text(tr("Confirme la fila en edición y quite la agrupación"));
         if add.clicked() {
             e.cell = None;
             e.draft = Some(Draft { row: None, values: BTreeMap::new() });
         }
         let can_delete = !e.busy && (new_row || selected.is_some() && e.draft.is_none());
-        if icons::enabled(ui, can_delete, Glyph::Minus, "Eliminar fila").clicked() {
+        if icons::enabled(ui, can_delete, Glyph::Minus, tr("Eliminar fila")).clicked() {
             if new_row {
                 e.cancel();
             } else {
                 e.confirm_delete = selected.map(|s| s.0);
             }
         }
-        if icons::enabled(ui, !e.busy && selected.is_some(), Glyph::Refresh, "Recargar fila")
-            .on_hover_text("Vuelve a leer la fila del servidor y descarta sus cambios")
+        if icons::enabled(ui, !e.busy && selected.is_some(), Glyph::Refresh, tr("Recargar fila"))
+            .on_hover_text(tr("Vuelve a leer la fila del servidor y descarta sus cambios"))
             .clicked()
         {
             if let Some((row, _)) = selected {
@@ -190,7 +191,7 @@ pub(super) fn toolbar(ui: &mut egui::Ui, r: &ResultSet, state: &mut State) {
         }
         let cell = state.selected.filter(|s| s.0 < r.rows.len());
         let nullable = cell.is_some_and(|(row, c)| e.editable(r, Some(row), c));
-        if ui.add_enabled(nullable, egui::Button::new("NULL")).on_hover_text("Deja en NULL la celda marcada").clicked() {
+        if ui.add_enabled(nullable, egui::Button::new("NULL")).on_hover_text(tr("Deja en NULL la celda marcada")).clicked() {
             if let Some((row, column)) = cell {
                 e.cell = None;
                 e.set(r, Some(row), column, None);
@@ -199,22 +200,22 @@ pub(super) fn toolbar(ui: &mut egui::Ui, r: &ResultSet, state: &mut State) {
         ui.separator();
         let waiting = !e.busy && (e.draft.is_some() || e.cell.is_some());
         let shortcut = waiting && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S));
-        if icons::enabled(ui, waiting, Glyph::Check, "Confirmar").on_hover_text("Guardar la fila (⌘/Ctrl+S)").clicked() || shortcut {
+        if icons::enabled(ui, waiting, Glyph::Check, tr("Confirmar")).on_hover_text(tr("Guardar la fila (⌘/Ctrl+S)")).clicked() || shortcut {
             e.confirm(r);
         }
-        if icons::enabled(ui, waiting, Glyph::Cross, "Cancelar").clicked() {
+        if icons::enabled(ui, waiting, Glyph::Cross, tr("Cancelar")).clicked() {
             e.cancel();
         }
         if e.busy {
             ui.spinner();
         } else if e.draft.is_some() {
-            ui.colored_label(ui.visuals().warn_fg_color, if new_row { "Fila nueva sin guardar" } else { "Fila modificada sin guardar" });
+            ui.colored_label(ui.visuals().warn_fg_color, if new_row { tr("Fila nueva sin guardar") } else { tr("Fila modificada sin guardar") });
         }
     });
     if let Some(row) = e.confirm_delete {
         ui.horizontal(|ui| {
-            ui.colored_label(ui.visuals().warn_fg_color, "¿Eliminar de la tabla la fila marcada? No se puede deshacer.");
-            if ui.button("Eliminar").clicked() {
+            ui.colored_label(ui.visuals().warn_fg_color, tr("¿Eliminar de la tabla la fila marcada? No se puede deshacer."));
+            if ui.button(tr("Eliminar")).clicked() {
                 e.confirm_delete = None;
                 e.send(Edit::Delete(row));
             }
@@ -232,7 +233,7 @@ pub(super) fn toolbar(ui: &mut egui::Ui, r: &ResultSet, state: &mut State) {
 pub(super) fn long_text(ctx: &egui::Context, r: &ResultSet, e: &mut Editing) {
     let Some(cell) = e.cell.as_mut().filter(|c| c.long) else { return };
     let (mut accept, mut cancel) = (false, false);
-    egui::Window::new(format!("Editar · {}", r.columns[cell.column]))
+    egui::Window::new(fill(tr("Editar · {}"), &[&r.columns[cell.column]]))
         .id(egui::Id::new("cell-editor"))
         .collapsible(false)
         .default_size([520.0, 320.0])
@@ -241,8 +242,8 @@ pub(super) fn long_text(ctx: &egui::Context, r: &ResultSet, e: &mut Editing) {
                 ui.add(egui::TextEdit::multiline(&mut cell.text).desired_width(f32::INFINITY).desired_rows(12));
             });
             ui.horizontal(|ui| {
-                accept = ui.button("Aceptar").clicked();
-                cancel = ui.button("Descartar").clicked();
+                accept = ui.button(tr("Aceptar")).clicked();
+                cancel = ui.button(tr("Descartar")).clicked();
             });
         });
     if accept {
@@ -271,15 +272,15 @@ impl State {
                 r.rows.remove(i);
                 r.count = r.count.saturating_sub(1);
                 self.selected = None;
-                "Fila eliminada"
+                tr("Fila eliminada")
             }
             (Edit::Update(i, _), Some(values)) => {
                 result::merge(source, &mut r.rows[i], values);
-                "Fila actualizada"
+                tr("Fila actualizada")
             }
             (Edit::Reload(i), Some(values)) => {
                 result::merge(source, &mut r.rows[i], values);
-                "Fila recargada"
+                tr("Fila recargada")
             }
             (Edit::Insert(_), Some(values)) => {
                 let mut row = vec![None; r.columns.len()];
@@ -287,9 +288,9 @@ impl State {
                 self.selected = Some((r.rows.len(), 0));
                 r.rows.push(row);
                 r.count += 1;
-                "Fila añadida"
+                tr("Fila añadida")
             }
-            _ => "Sin cambios",
+            _ => tr("Sin cambios"),
         };
         self.edit.draft = None;
         self.view = None;

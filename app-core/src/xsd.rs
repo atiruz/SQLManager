@@ -1,6 +1,7 @@
 //! Reúne un esquema XSD con todo lo que incluye o importa. Los archivos se
 //! buscan en el equipo (nunca en internet) y se copian en UTF-8 a una carpeta
 //! temporal, que es de donde los lee la librería de validación.
+use crate::i18n::{fill, tr};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -120,7 +121,7 @@ pub fn bundle(main: &Path) -> Result<Bundle, String> {
         let bytes = std::fs::read(&path).map_err(|e| format!("{shown}: {e}"))?;
         let text = decode(&bytes);
         let document = uppsala::parse(&text).map_err(|e| format!("{shown}: {e}"))?;
-        let schema = document.document_element().ok_or_else(|| format!("{shown}: está vacío"))?;
+        let schema = document.document_element().ok_or_else(|| fill(tr("{}: está vacío"), &[&shown]))?;
         let attribute = |node, name: &str| {
             document.element(node).and_then(|e| e.attributes.iter().find(|a| a.name.local_name == name))
         };
@@ -150,7 +151,7 @@ pub fn bundle(main: &Path) -> Result<Bundle, String> {
                     copy_name(index, &found)
                 }
                 None => {
-                    out.missing.push(format!("«{}», que pide «{shown}»", file_name(&location)));
+                    out.missing.push(fill(tr("«{}», que pide «{}»"), &[&file_name(&location), &shown]));
                     // Un nombre que no existe: la librería lo pasa por alto.
                     format!("falta_{}", file_name(&location))
                 }
@@ -158,7 +159,7 @@ pub fn bundle(main: &Path) -> Result<Bundle, String> {
             names.insert(location, name);
         }
         if files.len() > MAX_FILES {
-            return Err(format!("El esquema reúne más de {MAX_FILES} archivos"));
+            return Err(fill(tr("El esquema reúne más de {} archivos"), &[&MAX_FILES]));
         }
         std::fs::write(out.dir.join(copy_name(next, &path)), rewrite(&text, &names))
             .map_err(|e| format!("{shown}: {e}"))?;

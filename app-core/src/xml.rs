@@ -1,4 +1,5 @@
 //! XML de una celda: se reconoce, se sangra para leerlo, se colorea y se valida.
+use crate::i18n::{fill, tr};
 use super::highlight::Paint;
 use super::xsd;
 use std::path::Path;
@@ -21,7 +22,7 @@ pub fn looks_like(text: &str) -> bool {
 }
 
 fn at(line: usize, column: usize, message: &str) -> String {
-    format!("Línea {line}, columna {column}: {message}")
+    fill(tr("Línea {}, columna {}: {}"), &[&line, &column, &message])
 }
 
 fn describe(error: &XmlError) -> String {
@@ -30,7 +31,7 @@ fn describe(error: &XmlError) -> String {
         XmlError::Namespace(e) => at(e.line, e.column, &e.message),
         XmlError::Parse(e) => at(e.line, e.column, &e.message),
         XmlError::Validation(e) => e.message.clone(),
-        XmlError::UnexpectedEof => "El texto termina antes de tiempo".into(),
+        XmlError::UnexpectedEof => tr("El texto termina antes de tiempo").into(),
         XmlError::XPath(e) => e.message.clone(),
     }
 }
@@ -60,16 +61,16 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
     let text = text.trim_start_matches('\u{feff}').trim_end();
     let document = match uppsala::parse(text) {
         Ok(document) => document,
-        Err(e) => return fail(format!("El XML no está bien formado.\n{}", describe(&e))),
+        Err(e) => return fail(fill(tr("El XML no está bien formado.\n{}"), &[&describe(&e)])),
     };
-    let Some(path) = xsd else { return XmlCheck { valid: true, message: "El XML está bien formado.".into() } };
+    let Some(path) = xsd else { return XmlCheck { valid: true, message: tr("El XML está bien formado.").into() } };
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let unusable = |why: String| fail(format!("No se pudo usar el esquema «{name}».\n{why}"));
+    let unusable = |why: String| fail(fill(tr("No se pudo usar el esquema «{}».\n{}"), &[&name, &why]));
     let bundle = match xsd::bundle(path) {
         Ok(bundle) => bundle,
         Err(e) => return unusable(e),
     };
-    let missing: String = bundle.missing.iter().map(|m| format!("\nFalta el archivo {m}.")).collect();
+    let missing: String = bundle.missing.iter().map(|m| fill(tr("\nFalta el archivo {}."), &[&m])).collect();
     let bytes = match std::fs::read(&bundle.main) {
         Ok(bytes) => bytes,
         Err(e) => return unusable(e.to_string()),
@@ -87,7 +88,7 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
     let document = match adjusted.as_deref().map(uppsala::parse) {
         Some(Ok(adjusted)) => {
             let target = bundle.target.as_deref().unwrap_or_default();
-            note = format!("\nEl XML no declara el espacio de nombres; se validó como si tuviera «{target}».");
+            note = fill(tr("\nEl XML no declara el espacio de nombres; se validó como si tuviera «{}»."), &[&target]);
             adjusted
         }
         _ => document,
@@ -95,7 +96,7 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
     note += &missing;
     let errors = validator.validate(&document);
     if errors.is_empty() {
-        let message = format!("Correcto: el XML cumple el esquema «{name}».{note}");
+        let message = fill(tr("Correcto: el XML cumple el esquema «{}».{}"), &[&name, &note]);
         return XmlCheck { valid: true, message };
     }
     let mut lines: Vec<String> = errors
@@ -107,13 +108,13 @@ pub fn check(text: &str, xsd: Option<&Path>) -> XmlCheck {
         })
         .collect();
     if errors.len() > MAX_ERRORS {
-        lines.push(format!("… y {} más", errors.len() - MAX_ERRORS));
+        lines.push(fill(tr("… y {} más"), &[&(errors.len() - MAX_ERRORS)]));
     }
     let count = match errors.len() {
         1 => "1 error".into(),
-        n => format!("{n} errores"),
+        n => fill(tr("{} errores"), &[&n]),
     };
-    fail(format!("No cumple el esquema «{name}»: {count}.{note}\n{}", lines.join("\n")))
+    fail(fill(tr("No cumple el esquema «{}»: {}.{}\n{}"), &[&name, &count, &note, &lines.join("\n")]))
 }
 
 #[derive(PartialEq, Clone, Copy)]

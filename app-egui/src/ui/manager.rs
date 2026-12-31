@@ -1,5 +1,6 @@
 //! Administrador de registros: qué bases de cada servidor están registradas,
 //! y edición o baja de un servidor completo.
+use crate::core::i18n::{fill, tr};
 use super::{connections::Secrets, forms, tree::server_heading, App};
 use crate::core::{
     catalog,
@@ -111,7 +112,7 @@ impl App {
                 m.loading = false;
                 match result {
                     Ok(databases) => m.available = Some(databases),
-                    Err(e) => m.message = format!("No se pudo leer el servidor: {e:#}"),
+                    Err(e) => m.message = fill(tr("No se pudo leer el servidor: {}"), &[&format!("{:#}", e)]),
                 }
                 m.rebuild(&list);
             },
@@ -153,7 +154,7 @@ impl App {
         }
         self.reload_profiles();
         if !failed {
-            self.status = format!("Registradas: {added} · quitadas: {removed}");
+            self.status = fill(tr("Registradas: {} · quitadas: {}"), &[&added, &removed]);
         }
         let Some(key) = self.manager.as_ref().map(|m| m.key.clone()) else { return };
         let list = self.group(&key);
@@ -172,7 +173,7 @@ impl App {
         }
         if all {
             self.manager = None;
-            self.status = "Servidor quitado de la lista".into();
+            self.status = tr("Servidor quitado de la lista").into();
         }
     }
 
@@ -208,7 +209,7 @@ impl App {
         }
         self.reload_profiles();
         if !failed {
-            self.status = "Servidor guardado. Las conexiones abiertas lo aplican al reconectar".into();
+            self.status = tr("Servidor guardado. Las conexiones abiertas lo aplican al reconectar").into();
         }
         if let Some(m) = &mut self.manager {
             m.key = new_key;
@@ -241,7 +242,7 @@ impl App {
         let (mut open, mut refresh, mut apply, mut remove, mut save) = (true, false, false, false, false);
         let mut chosen = key.clone();
         let profiles = &self.profiles;
-        egui::Window::new("Administrador de registros")
+        egui::Window::new(tr("Administrador de registros"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -249,7 +250,7 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(660.0);
                 ui.horizontal(|ui| {
-                    ui.label("Servidor");
+                    ui.label(tr("Servidor"));
                     let current = servers.iter().find(|(k, _)| *k == key).map_or("", |(_, h)| h.as_str());
                     ui.add_enabled_ui(m.edit.is_none(), |ui| {
                         egui::ComboBox::from_id_salt("manager-server").width(320.0).selected_text(current).show_ui(ui, |ui| {
@@ -266,8 +267,8 @@ impl App {
                     ui.separator();
                     ui.horizontal(|ui| {
                         let ready = !e.after.host.trim().is_empty() && !e.after.user.trim().is_empty();
-                        save = ui.add_enabled(ready, egui::Button::new("Guardar servidor")).clicked();
-                        back = ui.button("Volver").clicked();
+                        save = ui.add_enabled(ready, egui::Button::new(tr("Guardar servidor"))).clicked();
+                        back = ui.button(tr("Volver")).clicked();
                     });
                     if back {
                         m.edit = None;
@@ -276,8 +277,8 @@ impl App {
                 }
 
                 ui.horizontal(|ui| {
-                    refresh = ui.add_enabled(!m.loading, egui::Button::new("Actualizar lista")).clicked();
-                    if ui.button("Editar servidor…").clicked() {
+                    refresh = ui.add_enabled(!m.loading, egui::Button::new(tr("Actualizar lista"))).clicked();
+                    if ui.button(tr("Editar servidor…")).clicked() {
                         // Se parte de los datos del registro de referencia.
                         if let Some(p) = &template {
                             m.edit = Some(ServerEdit {
@@ -289,11 +290,11 @@ impl App {
                         }
                     }
                     if m.confirm_remove {
-                        remove = ui.button(format!("Confirmar: quitar {} registros", list.len())).clicked();
-                        if ui.button("No quitar").clicked() {
+                        remove = ui.button(fill(tr("Confirmar: quitar {} registros"), &[&list.len()])).clicked();
+                        if ui.button(tr("No quitar")).clicked() {
                             m.confirm_remove = false;
                         }
-                    } else if ui.button("Quitar servidor…").clicked() {
+                    } else if ui.button(tr("Quitar servidor…")).clicked() {
                         m.confirm_remove = true;
                     }
                     if m.loading {
@@ -305,30 +306,30 @@ impl App {
                 }
                 let missing: Vec<bool> = m.rows.iter().map(|r| m.missing(&r.database)).collect();
                 ui.horizontal(|ui| {
-                    if ui.button("Marcar todas").clicked() {
+                    if ui.button(tr("Marcar todas")).clicked() {
                         m.rows.iter_mut().zip(&missing).filter(|(_, gone)| !**gone).for_each(|(r, _)| r.checked = true);
                         m.confirm_apply = false;
                     }
-                    if ui.button("Desmarcar todas").clicked() {
+                    if ui.button(tr("Desmarcar todas")).clicked() {
                         m.rows.iter_mut().for_each(|r| r.checked = false);
                         m.confirm_apply = false;
                     }
-                    if ui.add_enabled(missing.contains(&true), egui::Button::new("Desmarcar inexistentes")).clicked() {
+                    if ui.add_enabled(missing.contains(&true), egui::Button::new(tr("Desmarcar inexistentes"))).clicked() {
                         m.rows.iter_mut().zip(&missing).filter(|(_, gone)| **gone).for_each(|(r, _)| r.checked = false);
                         m.confirm_apply = false;
                     }
                 });
                 egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
                     egui::Grid::new("manager-rows").num_columns(2).striped(true).show(ui, |ui| {
-                        ui.strong("Registrar");
-                        ui.strong("Base de datos");
+                        ui.strong(tr("Registrar"));
+                        ui.strong(tr("Base de datos"));
                         ui.end_row();
                         for (r, gone) in m.rows.iter_mut().zip(&missing) {
                             if ui.checkbox(&mut r.checked, "").changed() {
                                 m.confirm_apply = false;
                             }
                             if *gone {
-                                ui.colored_label(ui.visuals().error_fg_color, format!("{} (ya no existe)", r.database));
+                                ui.colored_label(ui.visuals().error_fg_color, fill(tr("{} (ya no existe)"), &[&r.database]));
                             } else {
                                 ui.label(&r.database);
                             }
@@ -343,11 +344,11 @@ impl App {
                 if m.confirm_apply {
                     ui.colored_label(
                         ui.visuals().warn_fg_color,
-                        format!("Se quitarán de la lista: {}. Las bases no se borran del servidor.", removed.join(", ")),
+                        fill(tr("Se quitarán de la lista: {}. Las bases no se borran del servidor."), &[&removed.join(", ")]),
                     );
                 }
                 ui.horizontal(|ui| {
-                    let label = if m.confirm_apply { "Confirmar cambios" } else { "Aplicar cambios" };
+                    let label = if m.confirm_apply { tr("Confirmar cambios") } else { tr("Aplicar cambios") };
                     if ui.button(label).clicked() {
                         if removed.is_empty() || m.confirm_apply {
                             apply = true;
@@ -355,7 +356,7 @@ impl App {
                             m.confirm_apply = true;
                         }
                     }
-                    ui.weak(format!("Altas: {added} · bajas: {}", removed.len()));
+                    ui.weak(fill(tr("Altas: {} · bajas: {}"), &[&added, &removed.len()]));
                 });
             });
 
@@ -376,30 +377,30 @@ impl App {
 }
 
 fn server_form(ui: &mut egui::Ui, e: &mut ServerEdit, profiles: &[Profile]) {
-    ui.weak("Solo lo que cambie se aplica a todas las bases registradas de este servidor.");
+    ui.weak(tr("Solo lo que cambie se aplica a todas las bases registradas de este servidor."));
     let p = &mut e.after;
     egui::Grid::new("manager-server-fields").num_columns(2).show(ui, |ui| {
-        ui.label("Alias del servidor");
+        ui.label(tr("Alias del servidor"));
         ui.text_edit_singleline(&mut p.host_alias);
         ui.end_row();
-        ui.label("Servidor");
+        ui.label(tr("Servidor"));
         ui.horizontal(|ui| {
             ui.text_edit_singleline(&mut p.host);
-            ui.label("Puerto");
+            ui.label(tr("Puerto"));
             ui.add(egui::DragValue::new(&mut p.port).range(1..=65535));
         });
         ui.end_row();
-        ui.label("Usuario");
+        ui.label(tr("Usuario"));
         ui.text_edit_singleline(&mut p.user);
         ui.end_row();
-        ui.label("Contraseña nueva");
-        ui.add(egui::TextEdit::singleline(&mut e.secrets.database).password(true).hint_text("vacía: no cambia"));
+        ui.label(tr("Contraseña nueva"));
+        ui.add(egui::TextEdit::singleline(&mut e.secrets.database).password(true).hint_text(tr("vacía: no cambia")));
         ui.end_row();
         ui.label("SSL");
         forms::ssl_mode(ui, &mut p.ssl_mode);
         ui.end_row();
     });
-    ui.checkbox(&mut e.remember, "Guardar en el llavero las contraseñas nuevas");
+    ui.checkbox(&mut e.remember, tr("Guardar en el llavero las contraseñas nuevas"));
     ui.separator();
     forms::ssh(ui, p, &mut e.secrets.ssh, profiles);
 }

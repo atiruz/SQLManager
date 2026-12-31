@@ -1,5 +1,6 @@
 //! Órdenes de la aplicación, compartidas por el menú del sistema y el buscador
 //! de acciones (⌘/Ctrl+K).
+use crate::core::i18n::{fill, tr};
 use super::{icons::Glyph, welcome, App};
 use crate::core::catalog::Object;
 use eframe::egui::{self, Key, Modifiers};
@@ -66,34 +67,34 @@ pub const MENUS: [(&str, &[Option<Command>]); 5] = [
 impl Command {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Palette if cfg!(target_os = "macos") => "Buscar acciones…  ⌘K",
-            Self::Palette => "Buscar acciones…  Ctrl+K",
-            Self::Register => "Registrar base o servidor…",
-            Self::Manage => "Administrar registros…",
-            Self::Disconnect => "Desconectar la base activa",
-            Self::Users => "Usuarios y grupos",
-            Self::History => "Historial",
-            Self::Import => "Importar configuración…",
-            Self::Export => "Exportar configuración…",
-            Self::Passwords => "Contraseñas por servidor…",
-            Self::NewQuery => "Nueva consulta",
-            Self::Format => "Formatear el SQL",
-            Self::Find => "Buscar y reemplazar",
-            Self::Favorites => "Consultas favoritas…",
-            Self::Templates => "Plantillas de teclado…",
-            Self::SearchDatabase => "Buscar en la base…",
-            Self::Compare => "Comparar bases…",
-            Self::ScriptFile => "Ejecutar archivo de script…",
-            Self::Diagram => "Diagrama de la base",
-            Self::Sizes => "Tamaño de tablas e índices…",
-            Self::Extensions => "Extensiones…",
-            Self::ServerSettings => "Parámetros del servidor…",
-            Self::Light => "Tema claro",
-            Self::Dark => "Tema oscuro",
-            Self::System => "Tema del sistema",
-            Self::Help => "Atajos de teclado",
-            Self::Adopt => "Traer consultas sin conexión",
-            Self::About => "Acerca de SQLManager",
+            Self::Palette if cfg!(target_os = "macos") => tr("Buscar acciones…  ⌘K"),
+            Self::Palette => tr("Buscar acciones…  Ctrl+K"),
+            Self::Register => tr("Registrar base o servidor…"),
+            Self::Manage => tr("Administrar registros…"),
+            Self::Disconnect => tr("Desconectar la base activa"),
+            Self::Users => tr("Usuarios y grupos"),
+            Self::History => tr("Historial"),
+            Self::Import => tr("Importar configuración…"),
+            Self::Export => tr("Exportar configuración…"),
+            Self::Passwords => tr("Contraseñas por servidor…"),
+            Self::NewQuery => tr("Nueva consulta"),
+            Self::Format => tr("Formatear el SQL"),
+            Self::Find => tr("Buscar y reemplazar"),
+            Self::Favorites => tr("Consultas favoritas…"),
+            Self::Templates => tr("Plantillas de teclado…"),
+            Self::SearchDatabase => tr("Buscar en la base…"),
+            Self::Compare => tr("Comparar bases…"),
+            Self::ScriptFile => tr("Ejecutar archivo de script…"),
+            Self::Diagram => tr("Diagrama de la base"),
+            Self::Sizes => tr("Tamaño de tablas e índices…"),
+            Self::Extensions => tr("Extensiones…"),
+            Self::ServerSettings => tr("Parámetros del servidor…"),
+            Self::Light => tr("Tema claro"),
+            Self::Dark => tr("Tema oscuro"),
+            Self::System => tr("Tema del sistema"),
+            Self::Help => tr("Atajos de teclado"),
+            Self::Adopt => tr("Traer consultas sin conexión"),
+            Self::About => tr("Acerca de SQLManager"),
         }
     }
 
@@ -180,8 +181,8 @@ impl App {
 
     pub(super) fn command(&mut self, command: Command) {
         if command.needs_connection() && self.active.is_none_or(|c| self.session(c).is_none()) {
-            self.status = "Conecte una base de datos primero".into();
-            self.toasts.push("Conecte una base de datos primero", true);
+            self.status = tr("Conecte una base de datos primero").into();
+            self.toasts.push(tr("Conecte una base de datos primero"), true);
             return;
         }
         match command {
@@ -208,8 +209,8 @@ impl App {
                 let Some(conn) = self.active else { return };
                 let count = self.editor.adopt_orphans(conn);
                 self.status = match count {
-                    0 => "No hay consultas sin conexión".into(),
-                    n => format!("{n} consultas traídas a la base activa"),
+                    0 => tr("No hay consultas sin conexión").into(),
+                    n => fill(tr("{} consultas traídas a la base activa"), &[&n]),
                 };
                 self.toasts.push(&self.status, false);
             }
@@ -240,7 +241,7 @@ impl App {
         if !self.help {
             return;
         }
-        egui::Window::new("Atajos de teclado")
+        egui::Window::new(tr("Atajos de teclado"))
             .open(&mut self.help)
             .collapsible(false)
             .show(ctx, welcome::shortcuts);
@@ -251,7 +252,7 @@ impl App {
         let mut chosen = None;
         egui::menu::bar(ui, |ui| {
             for (title, list) in MENUS {
-                ui.menu_button(title, |ui| {
+                ui.menu_button(tr(title), |ui| {
                     for item in list {
                         match *item {
                             Some(command) => {
@@ -275,7 +276,7 @@ impl App {
 
     /// Versión y autor de la aplicación.
     pub(super) fn about_ui(&mut self, ctx: &egui::Context) {
-        egui::Window::new("Acerca de SQLManager")
+        egui::Window::new(tr("Acerca de SQLManager"))
             .open(&mut self.about)
             .collapsible(false)
             .resizable(false)
@@ -283,10 +284,10 @@ impl App {
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.heading("SQLManager");
-                    ui.label(format!("Versión {} · rev. {}", env!("CARGO_PKG_VERSION"), crate::core::REVISION));
+                    ui.label(fill(tr("Versión {} · rev. {}"), &[&env!("CARGO_PKG_VERSION"), &crate::core::REVISION]));
                     ui.add_space(8.0);
-                    ui.label("Administrador de bases de datos PostgreSQL.");
-                    ui.label("Aplicación hecha por Victor Rommel Zurita.");
+                    ui.label(tr("Administrador de bases de datos PostgreSQL."));
+                    ui.label(tr("Aplicación hecha por Victor Rommel Zurita."));
                 });
             });
     }
@@ -321,7 +322,7 @@ impl App {
         palette.chosen = palette.chosen.min(count - 1);
         let mut picked = take.then(|| found.get(palette.chosen).copied()).flatten();
         let mut open = true;
-        egui::Window::new("Buscar acciones")
+        egui::Window::new(tr("Buscar acciones"))
             .id(egui::Id::new("palette"))
             .title_bar(false)
             .resizable(false)
@@ -329,7 +330,7 @@ impl App {
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 ui.set_width(520.0);
-                let hint = "Acción, base de datos u objeto…";
+                let hint = tr("Acción, base de datos u objeto…");
                 let field = ui.add(egui::TextEdit::singleline(&mut palette.query).hint_text(hint).desired_width(f32::INFINITY));
                 field.request_focus();
                 if field.changed() {
@@ -351,9 +352,9 @@ impl App {
                     }
                 });
                 if found.is_empty() {
-                    ui.weak("Nada coincide.");
+                    ui.weak(tr("Nada coincide."));
                 } else {
-                    ui.weak(format!("{} resultados · ↑ ↓ para elegir, Intro para abrir, Esc para cerrar", found.len()));
+                    ui.weak(fill(tr("{} resultados · ↑ ↓ para elegir, Intro para abrir, Esc para cerrar"), &[&found.len()]));
                 }
             });
         if dismiss {

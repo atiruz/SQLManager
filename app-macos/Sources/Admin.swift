@@ -22,13 +22,13 @@ struct ReviewSheet: View {
 
     private var target: String {
         guard let p = model.profiles.first(where: { $0.id == request.conn }) else { return "" }
-        return "\(p.database) en \(Model.server(p))"
+        return L("{} en {}", p.database, Model.server(p))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(request.title).font(.headline)
-            Text("Se ejecutará en \(target):")
+            Text(L("Se ejecutará en {}:", target))
             ScrollView {
                 Text(request.statements.map { redactSql(text: $0) + ";" }.joined(separator: "\n"))
                     .font(.system(.body, design: .monospaced))
@@ -41,8 +41,8 @@ struct ReviewSheet: View {
             HStack {
                 if running { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction).disabled(running)
-                Button("Ejecutar") { run() }.disabled(running)
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction).disabled(running)
+                Button(L("Ejecutar")) { run() }.disabled(running)
             }
         }
         .padding()
@@ -64,7 +64,7 @@ struct ReviewSheet: View {
             running = false
             switch result {
             case .success:
-                model.status = "Cambios aplicados"
+                model.status = L("Cambios aplicados")
                 request.done()
                 dismiss()
             case let .failure(failure):
@@ -109,8 +109,8 @@ struct UsersPane: View {
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             if conn == nil {
                 VStack(spacing: 8) {
-                    Text("Los usuarios se leen y modifican a través de una base conectada.").foregroundStyle(.secondary)
-                    Button("Conectar") { model.connectServer(window.server) }
+                    Text(L("Los usuarios se leen y modifican a través de una base conectada.")).foregroundStyle(.secondary)
+                    Button(L("Conectar")) { model.connectServer(window.server) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -126,22 +126,22 @@ struct UsersPane: View {
 
     private var toolbar: some View {
         HStack {
-            Picker("Servidor", selection: Binding(
+            Picker(L("Servidor"), selection: Binding(
                 get: { window.server },
-                set: { window.server = $0; window.title = "Usuarios · \($0)" })) {
+                set: { window.server = $0; window.title = L("Usuarios · {}", $0) })) {
                 ForEach(model.serverNames, id: \.self) { Text($0).tag($0) }
             }
             .frame(maxWidth: 280)
             Group {
-                Button("+ Usuario") { open(nil, login: true) }
-                Button("+ Grupo") { open(nil, login: false) }
-                Button("Editar") { if let r = picked { open(r, login: r.login) } }.disabled(picked == nil)
-                Button("Eliminar") { if let r = picked { remove(r) } }.disabled(picked == nil)
-                Button { load() } label: { Image(systemName: "arrow.clockwise") }.help("Volver a leer")
+                Button(L("+ Usuario")) { open(nil, login: true) }
+                Button(L("+ Grupo")) { open(nil, login: false) }
+                Button(L("Editar")) { if let r = picked { open(r, login: r.login) } }.disabled(picked == nil)
+                Button(L("Eliminar")) { if let r = picked { remove(r) } }.disabled(picked == nil)
+                Button { load() } label: { Image(systemName: "arrow.clockwise") }.help(L("Volver a leer"))
             }
             .disabled(conn == nil || loading)
-            Toggle("Ocultar grupos", isOn: $hideGroups)
-            TextField("Buscar", text: $search).frame(width: 140)
+            Toggle(L("Ocultar grupos"), isOn: $hideGroups)
+            TextField(L("Buscar"), text: $search).frame(width: 140)
             if loading { ProgressView().controlSize(.small) }
             Spacer(minLength: 0)
         }
@@ -150,33 +150,33 @@ struct UsersPane: View {
 
     private var table: some View {
         Table(shown, selection: $selection) {
-            TableColumn("Nombre") { r in Label(r.name, systemImage: r.login ? "person" : "person.2") }
+            TableColumn(L("Nombre")) { r in Label(r.name, systemImage: r.login ? "person" : "person.2") }
                 .width(min: 120, ideal: 170)
             TableColumn("ID") { r in Text(String(r.oid)) }.width(60)
-            TableColumn("Inicia sesión") { r in mark(r.login) }.width(80)
-            TableColumn("Superusuario") { r in mark(r.superuser) }.width(80)
-            TableColumn("Crea bases") { r in mark(r.createDb) }.width(70)
-            TableColumn("Crea roles") { r in mark(r.createRole) }.width(70)
-            TableColumn("Hereda") { r in mark(r.inherit) }.width(50)
-            TableColumn("Conexiones") { r in Text(String(r.connectionLimit)) }.width(70)
-            TableColumn("Válido hasta") { r in Text(r.validUntil.isEmpty ? "Siempre" : r.validUntil) }.width(min: 70, ideal: 100)
-            TableColumn("Miembro de") { r in Text(r.memberOf.joined(separator: ", ")) }
+            TableColumn(L("Inicia sesión")) { r in mark(r.login) }.width(80)
+            TableColumn(L("Superusuario")) { r in mark(r.superuser) }.width(80)
+            TableColumn(L("Crea bases")) { r in mark(r.createDb) }.width(70)
+            TableColumn(L("Crea roles")) { r in mark(r.createRole) }.width(70)
+            TableColumn(L("Hereda")) { r in mark(r.inherit) }.width(50)
+            TableColumn(L("Conexiones")) { r in Text(String(r.connectionLimit)) }.width(70)
+            TableColumn(L("Válido hasta")) { r in Text(r.validUntil.isEmpty ? L("Siempre") : r.validUntil) }.width(min: 70, ideal: 100)
+            TableColumn(L("Miembro de")) { r in Text(r.memberOf.joined(separator: ", ")) }
         }
         .contextMenu(forSelectionType: UInt32.self) { ids in
-            Button("Añadir usuario…") { open(nil, login: true) }
-            Button("Añadir grupo…") { open(nil, login: false) }
+            Button(L("Añadir usuario…")) { open(nil, login: true) }
+            Button(L("Añadir grupo…")) { open(nil, login: false) }
             if let r = list.roles.first(where: { ids.contains($0.oid) }) {
-                Button("Editar o renombrar…") { open(r, login: r.login) }
-                Button("Eliminar…") { remove(r) }
+                Button(L("Editar o renombrar…")) { open(r, login: r.login) }
+                Button(L("Eliminar…")) { remove(r) }
                 Divider()
-                Menu("Pasar sus objetos a") {
+                Menu(L("Pasar sus objetos a")) {
                     ForEach(list.roles.filter { $0.oid != r.oid }) { other in
                         Button(other.name) { reassign(r, to: other) }
                     }
                 }
             }
             Divider()
-            Button("Copiar la lista como CSV") { copyCsv() }
+            Button(L("Copiar la lista como CSV")) { copyCsv() }
         } primaryAction: { ids in
             if let r = list.roles.first(where: { ids.contains($0.oid) }) { open(r, login: r.login) }
         }
@@ -201,8 +201,8 @@ struct UsersPane: View {
     private func remove(_ role: Role) {
         guard let conn else { return }
         model.script = ScriptRequest(
-            title: "Eliminar rol", conn: conn, statements: [dropRoleSql(name: role.name)],
-            warning: "Se eliminará el rol «\(role.name)». No se puede deshacer.",
+            title: L("Eliminar rol"), conn: conn, statements: [dropRoleSql(name: role.name)],
+            warning: L("Se eliminará el rol «{}». No se puede deshacer.", role.name),
             done: { model.usersRevision += 1 })
     }
 
@@ -210,9 +210,9 @@ struct UsersPane: View {
         guard let conn else { return }
         let database = model.profiles.first { $0.id == conn }?.database ?? ""
         model.script = ScriptRequest(
-            title: "Cambiar propietario de objetos", conn: conn,
+            title: L("Cambiar propietario de objetos"), conn: conn,
             statements: [reassignSql(from: role.name, to: other.name)],
-            warning: "Todo lo que «\(role.name)» posee en la base «\(database)» pasará a «\(other.name)». Las demás bases no cambian.",
+            warning: L("Todo lo que «{}» posee en la base «{}» pasará a «{}». Las demás bases no cambian.", role.name, database, other.name),
             done: { model.usersRevision += 1 })
     }
 
@@ -245,43 +245,43 @@ struct RolePane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Button("Revisar y guardar…") { save() }
+                Button(L("Revisar y guardar…")) { save() }
                     .disabled(window.form.role.name.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button(window.dirty ? "Descartar y cerrar" : "Cerrar") { model.discard(window) }
-                if window.dirty { Text("Cambios sin guardar").foregroundStyle(.orange) }
+                Button(window.dirty ? L("Descartar y cerrar") : L("Cerrar")) { model.discard(window) }
+                if window.dirty { Text(L("Cambios sin guardar")).foregroundStyle(.orange) }
             }
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     Form {
-                        TextField("Nombre", text: $window.form.role.name)
-                        SecureField("Contraseña nueva (vacía: no cambia)", text: $window.form.password)
-                        TextField("Límite de conexiones (-1: sin límite)", value: $window.form.role.connectionLimit,
+                        TextField(L("Nombre"), text: $window.form.role.name)
+                        SecureField(L("Contraseña nueva (vacía: no cambia)"), text: $window.form.password)
+                        TextField(L("Límite de conexiones (-1: sin límite)"), value: $window.form.role.connectionLimit,
                                   format: .number.grouping(.never))
-                        TextField("Válido hasta (AAAA-MM-DD, vacío: siempre)", text: $window.form.role.validUntil)
+                        TextField(L("Válido hasta (AAAA-MM-DD, vacío: siempre)"), text: $window.form.role.validUntil)
                     }
                     .frame(maxWidth: 560)
-                    Toggle("Puede iniciar sesión", isOn: $window.form.role.login)
-                    Toggle("Superusuario", isOn: $window.form.role.superuser)
-                    Toggle("Puede crear bases de datos", isOn: $window.form.role.createDb)
-                    Toggle("Puede crear roles", isOn: $window.form.role.createRole)
-                    Toggle("Hereda los permisos de sus grupos", isOn: $window.form.role.inherit)
+                    Toggle(L("Puede iniciar sesión"), isOn: $window.form.role.login)
+                    Toggle(L("Superusuario"), isOn: $window.form.role.superuser)
+                    Toggle(L("Puede crear bases de datos"), isOn: $window.form.role.createDb)
+                    Toggle(L("Puede crear roles"), isOn: $window.form.role.createRole)
+                    Toggle(L("Hereda los permisos de sus grupos"), isOn: $window.form.role.inherit)
                     Divider()
                     HStack(alignment: .top, spacing: 30) {
                         VStack(alignment: .leading) {
-                            Text("Miembro de").bold()
+                            Text(L("Miembro de")).bold()
                             ForEach(window.groups.filter { $0 != window.form.role.name }, id: \.self) { group in
                                 Toggle(group, isOn: contains(\.role.memberOf, group))
                             }
                         }
                         VStack(alignment: .leading) {
-                            Text("Acceso a bases del servidor").bold()
+                            Text(L("Acceso a bases del servidor")).bold()
                             ForEach(window.databases, id: \.name) { d in
-                                Toggle(d.public ? "\(d.name)  (abierta a todos)" : d.name, isOn: contains(\.access, d.name))
+                                Toggle(d.public ? L("{}  (abierta a todos)", d.name) : d.name, isOn: contains(\.access, d.name))
                             }
                         }
                     }
-                    Text("La casilla concede CONNECT al rol. En las bases abiertas a todos se accede aunque no esté marcada.")
+                    Text(L("La casilla concede CONNECT al rol. En las bases abiertas a todos se accede aunque no esté marcada."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -294,16 +294,16 @@ struct RolePane: View {
         let form = window.form
         let statements = roleChanges(old: window.original, new: form.role, password: form.password,
                                      databases: window.databases, access: form.access)
-        if statements.isEmpty { model.status = "No hay cambios"; return }
+        if statements.isEmpty { model.status = L("No hay cambios"); return }
         var warning: String?
         if let old = window.original, old.name != form.role.name.trimmingCharacters(in: .whitespaces), form.password.isEmpty {
-            warning = "Al renombrar, PostgreSQL borra las contraseñas guardadas como MD5."
+            warning = L("Al renombrar, PostgreSQL borra las contraseñas guardadas como MD5.")
         } else if form.role.superuser && window.original?.superuser != true {
-            warning = "Un superusuario tiene control total del servidor."
+            warning = L("Un superusuario tiene control total del servidor.")
         } else if !form.password.isEmpty {
-            warning = "La contraseña se envía al servidor dentro del SQL y podría quedar en su log."
+            warning = L("La contraseña se envía al servidor dentro del SQL y podría quedar en su log.")
         }
-        model.script = ScriptRequest(title: "Guardar rol", conn: window.conn, statements: statements, warning: warning) {
+        model.script = ScriptRequest(title: L("Guardar rol"), conn: window.conn, statements: statements, warning: warning) {
             model.discard(window)
             model.usersRevision += 1
         }
@@ -326,20 +326,20 @@ struct GrantsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Permisos de \(target.object.schema).\(target.object.name)").font(.headline)
+            Text(L("Permisos de {}.{}", target.object.schema, target.object.name)).font(.headline)
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
-            Picker("Rol", selection: $role) { ForEach(roles, id: \.self) { Text($0).tag($0) } }
+            Picker(L("Rol"), selection: $role) { ForEach(roles, id: \.self) { Text($0).tag($0) } }
             ForEach(privilegeNames(), id: \.self) { privilege in
                 Toggle(privilege, isOn: Binding(
                     get: { wanted.contains(privilege) },
                     set: { if $0 { wanted.insert(privilege) } else { wanted.remove(privilege) } }))
             }
-            Text("Solo permisos concedidos directamente; no los heredados ni los del propietario.")
+            Text(L("Solo permisos concedidos directamente; no los heredados ni los del propietario."))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Revisar y aplicar…") { apply() }.disabled(wanted == direct)
+                Button(L("Cerrar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Revisar y aplicar…")) { apply() }.disabled(wanted == direct)
             }
         }
         .padding()
@@ -368,7 +368,7 @@ struct GrantsSheet: View {
         let order = privilegeNames()
         let statements = grantChanges(schema: target.object.schema, table: target.object.name, role: role,
                                       before: order.filter(direct.contains), after: order.filter(wanted.contains))
-        review = ScriptRequest(title: "Cambiar permisos", conn: target.conn, statements: statements, done: load)
+        review = ScriptRequest(title: L("Cambiar permisos"), conn: target.conn, statements: statements, done: load)
     }
 }
 
@@ -390,25 +390,25 @@ struct LoadSheet: View {
 
     private var destination: String {
         guard let p = model.profiles.first(where: { $0.id == target.conn }) else { return "" }
-        return "\(p.database) en \(Model.server(p))"
+        return L("{} en {}", p.database, Model.server(p))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Cargar datos").font(.headline)
-            Text("Destino: \(target.object.schema).\(target.object.name) · \(destination)")
-            Text("La primera fila debe nombrar las columnas. Los CSV, en UTF-8. Si una fila falla no se carga ninguna.")
+            Text(L("Cargar datos")).font(.headline)
+            Text(L("Destino: {}.{} · {}", target.object.schema, target.object.name, destination))
+            Text(L("La primera fila debe nombrar las columnas. Los CSV, en UTF-8. Si una fila falla no se carga ninguna."))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button("Elegir archivo…") { choose() }
+                Button(L("Elegir archivo…")) { choose() }
                 Text(path.isEmpty ? "ninguno" : (path as NSString).lastPathComponent).lineLimit(1).help(path)
             }
             if spreadsheet {
-                Picker("Hoja", selection: $sheet) { ForEach(sheets, id: \.self) { Text($0).tag($0) } }
+                Picker(L("Hoja"), selection: $sheet) { ForEach(sheets, id: \.self) { Text($0).tag($0) } }
             } else {
-                Picker("Separador", selection: $delimiter) {
+                Picker(L("Separador"), selection: $delimiter) {
                     Text("coma").tag(",")
-                    Text("punto y coma").tag(";")
+                    Text(L("punto y coma")).tag(";")
                     Text("tabulador").tag("\t")
                     Text("barra").tag("|")
                 }
@@ -418,8 +418,8 @@ struct LoadSheet: View {
             HStack {
                 if loading { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction).disabled(loading)
-                Button("Cargar") { load() }.disabled(path.isEmpty || loading || (spreadsheet && sheet.isEmpty))
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction).disabled(loading)
+                Button(L("Cargar")) { load() }.disabled(path.isEmpty || loading || (spreadsheet && sheet.isEmpty))
             }
         }
         .padding()
@@ -428,7 +428,7 @@ struct LoadSheet: View {
 
     private func choose() {
         let panel = NSOpenPanel()
-        panel.message = "Excel (.xlsx, .xls), OpenDocument (.ods) o CSV"
+        panel.message = L("Excel (.xlsx, .xls), OpenDocument (.ods) o CSV")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         path = url.path
         error = ""
@@ -450,7 +450,7 @@ struct LoadSheet: View {
             loading = false
             switch result {
             case let .success(rows):
-                model.status = "Se cargaron \(rows) filas"
+                model.status = L("Se cargaron {} filas", rows)
                 model.dataChanged(target)
                 dismiss()
             case let .failure(failure):

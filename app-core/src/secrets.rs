@@ -1,6 +1,7 @@
 //! Todas las contraseñas van en un solo elemento del llavero, que se lee una
 //! vez por ejecución: así el sistema pide permiso una sola vez y no una por
 //! cada contraseña.
+use crate::i18n::{tr};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -47,7 +48,7 @@ impl Vault {
     fn entries(&mut self, keychain: &impl Keychain) -> Result<&mut BTreeMap<String, String>> {
         if self.0.is_none() {
             let read = match keychain.get(VAULT)? {
-                Some(json) => serde_json::from_str(&json).context("El llavero de PgManagerRT no se puede leer")?,
+                Some(json) => serde_json::from_str(&json).context(tr("El llavero de PgManagerRT no se puede leer"))?,
                 None => BTreeMap::new(),
             };
             self.0 = Some(read);

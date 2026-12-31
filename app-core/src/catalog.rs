@@ -1,4 +1,5 @@
 //! Consultas al catálogo del servidor y generación de SQL a partir de él.
+use crate::i18n::{tr};
 use super::{db::describe, depends, sequence::{self, SequenceProps}, format::{self, format as format_sql}, sql};
 use anyhow::Result;
 use tokio_postgres::Client;
@@ -46,15 +47,15 @@ impl ObjectKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Table => "Tablas",
-            Self::View => "Vistas",
-            Self::MaterializedView => "Vistas materializadas",
-            Self::ForeignTable => "Tablas foráneas",
-            Self::Sequence => "Secuencias",
-            Self::Function => "Funciones",
-            Self::Type => "Tipos y dominios",
-            Self::Index => "Índices",
-            Self::Trigger => "Disparadores",
+            Self::Table => tr("Tablas"),
+            Self::View => tr("Vistas"),
+            Self::MaterializedView => tr("Vistas materializadas"),
+            Self::ForeignTable => tr("Tablas foráneas"),
+            Self::Sequence => tr("Secuencias"),
+            Self::Function => tr("Funciones"),
+            Self::Type => tr("Tipos y dominios"),
+            Self::Index => tr("Índices"),
+            Self::Trigger => tr("Disparadores"),
         }
     }
 
@@ -218,7 +219,7 @@ pub async fn details(c: &Client, object: Object, version: i32) -> Result<Details
         let q = "SELECT n.nspname::text, c.relname::text FROM pg_catalog.pg_class c
                    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE c.oid = $1";
         let Some(r) = c.query_opt(q, &[&oid]).await.map_err(describe)? else {
-            anyhow::bail!("El objeto ya no existe");
+            anyhow::bail!(tr("El objeto ya no existe"));
         };
         (object.schema, object.name) = (r.get(0), r.get(1));
     }

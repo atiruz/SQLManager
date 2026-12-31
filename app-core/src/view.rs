@@ -1,4 +1,5 @@
 //! Filtro, orden, agrupación y totales sobre las filas ya cargadas.
+use crate::i18n::{tr};
 use std::cmp::Ordering;
 
 pub type Row = Vec<Option<String>>;
@@ -17,11 +18,11 @@ impl Agg {
 
     pub fn label(self) -> &'static str {
         match self {
-            Agg::Count => "Conteo",
-            Agg::Sum => "Suma",
-            Agg::Avg => "Promedio",
-            Agg::Min => "Mínimo",
-            Agg::Max => "Máximo",
+            Agg::Count => tr("Conteo"),
+            Agg::Sum => tr("Suma"),
+            Agg::Avg => tr("Promedio"),
+            Agg::Min => tr("Mínimo"),
+            Agg::Max => tr("Máximo"),
         }
     }
 }

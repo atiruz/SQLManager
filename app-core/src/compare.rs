@@ -1,4 +1,5 @@
 //! Diferencias de estructura entre dos bases y el script para igualarlas.
+use crate::i18n::{fill, tr};
 use super::{db::describe, sql};
 use anyhow::Result;
 use std::collections::BTreeMap;
@@ -147,16 +148,16 @@ pub struct Diff {
 pub fn diff(source: &Snapshot, target: &Snapshot) -> Diff {
     let (mut changes, mut first, mut last, mut drops) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for s in source.schemas.iter().filter(|s| !target.schemas.contains(s)) {
-        changes.push(format!("Falta el esquema {s}"));
+        changes.push(fill(tr("Falta el esquema {}"), &[&s]));
         first.push(format!("CREATE SCHEMA {s};"));
     }
     for s in source.sequences.iter().filter(|s| !target.sequences.contains(s)) {
-        changes.push(format!("Falta la secuencia {s}"));
+        changes.push(fill(tr("Falta la secuencia {}"), &[&s]));
         first.push(format!("CREATE SEQUENCE {s};"));
     }
     for (name, t) in &source.tables {
         let Some(old) = target.tables.get(name) else {
-            changes.push(format!("Falta la tabla {name}"));
+            changes.push(fill(tr("Falta la tabla {}"), &[&name]));
             let columns: Vec<String> = t.columns.iter().map(|c| format!("  {}", c.clause())).collect();
             first.push(format!("CREATE TABLE {name} (\n{}\n);", columns.join(",\n")));
             for (k, def) in &t.constraints {
@@ -170,21 +171,21 @@ pub fn diff(source: &Snapshot, target: &Snapshot) -> Diff {
         for c in &t.columns {
             let column = sql::ident(&c.name);
             let Some(o) = old.columns.iter().find(|o| o.name == c.name) else {
-                changes.push(format!("{name}: falta la columna {column}"));
+                changes.push(fill(tr("{}: falta la columna {}"), &[&name, &column]));
                 first.push(format!("ALTER TABLE {name} ADD COLUMN {};", c.clause()));
                 continue;
             };
             let alter = format!("ALTER TABLE {name} ALTER COLUMN {column}");
             if o.data_type != c.data_type {
-                changes.push(format!("{name}.{column}: tipo {} → {}", o.data_type, c.data_type));
+                changes.push(fill(tr("{}.{}: tipo {} → {}"), &[&name, &column, &o.data_type, &c.data_type]));
                 first.push(format!("{alter} TYPE {};", crate::format::type_name(&c.data_type)));
             }
             if o.not_null != c.not_null {
-                changes.push(format!("{name}.{column}: cambia NOT NULL"));
+                changes.push(fill(tr("{}.{}: cambia NOT NULL"), &[&name, &column]));
                 first.push(format!("{alter} {} NOT NULL;", if c.not_null { "SET" } else { "DROP" }));
             }
             if o.default != c.default && c.extra.is_empty() {
-                changes.push(format!("{name}.{column}: cambia el valor por defecto"));
+                changes.push(fill(tr("{}.{}: cambia el valor por defecto"), &[&name, &column]));
                 first.push(match &c.default {
                     Some(d) => format!("{alter} SET DEFAULT {d};"),
                     None => format!("{alter} DROP DEFAULT;"),
@@ -192,14 +193,14 @@ pub fn diff(source: &Snapshot, target: &Snapshot) -> Diff {
             }
         }
         for o in old.columns.iter().filter(|o| !t.columns.iter().any(|c| c.name == o.name)) {
-            changes.push(format!("{name}: sobra la columna {}", sql::ident(&o.name)));
+            changes.push(fill(tr("{}: sobra la columna {}"), &[&name, &sql::ident(&o.name)]));
             drops.push(format!("ALTER TABLE {name} DROP COLUMN {};", sql::ident(&o.name)));
         }
         for (k, def) in &t.constraints {
             if old.constraints.get(k) == Some(def) {
                 continue;
             }
-            changes.push(format!("{name}: restricción {k}"));
+            changes.push(fill(tr("{}: restricción {}"), &[&name, &k]));
             let mut add = String::new();
             if old.constraints.contains_key(k) {
                 add = format!("ALTER TABLE {name} DROP CONSTRAINT {};\n", sql::ident(k));
@@ -208,14 +209,14 @@ pub fn diff(source: &Snapshot, target: &Snapshot) -> Diff {
             last.push(add);
         }
         for k in old.constraints.keys().filter(|k| !t.constraints.contains_key(*k)) {
-            changes.push(format!("{name}: sobra la restricción {k}"));
+            changes.push(fill(tr("{}: sobra la restricción {}"), &[&name, &k]));
             drops.push(format!("ALTER TABLE {name} DROP CONSTRAINT {};", sql::ident(k)));
         }
         for (k, def) in &t.indexes {
             if old.indexes.get(k) == Some(def) {
                 continue;
             }
-            changes.push(format!("{name}: índice {k}"));
+            changes.push(fill(tr("{}: índice {}"), &[&name, &k]));
             if old.indexes.contains_key(k) {
                 let schema = name.split('.').next().unwrap_or("public");
                 drops.push(format!("DROP INDEX {schema}.{};", sql::ident(k)));
@@ -224,26 +225,26 @@ pub fn diff(source: &Snapshot, target: &Snapshot) -> Diff {
         }
     }
     for name in target.tables.keys().filter(|n| !source.tables.contains_key(*n)) {
-        changes.push(format!("Sobra la tabla {name}"));
+        changes.push(fill(tr("Sobra la tabla {}"), &[&name]));
         drops.push(format!("DROP TABLE {name};"));
     }
-    for (kind, from, to) in [("vista", &source.views, &target.views), ("función", &source.functions, &target.functions)] {
+    for (kind, from, to) in [(tr("vista"), &source.views, &target.views), (tr("función"), &source.functions, &target.functions)] {
         for (name, def) in from {
             if to.get(name) != Some(def) {
-                let what = if to.contains_key(name) { "Difiere la" } else { "Falta la" };
+                let what = if to.contains_key(name) { tr("Difiere la") } else { tr("Falta la") };
                 changes.push(format!("{what} {kind} {name}"));
                 last.push(format!("{};", def.trim_end_matches(';')));
             }
         }
         for name in to.keys().filter(|n| !from.contains_key(*n)) {
-            changes.push(format!("Sobra la {kind} {name}"));
-            drops.push(format!("DROP {} {name};", if kind == "vista" { "VIEW" } else { "FUNCTION" }));
+            changes.push(fill(tr("Sobra la {} {}"), &[&kind, &name]));
+            drops.push(format!("DROP {} {name};", if kind == tr("vista") { "VIEW" } else { "FUNCTION" }));
         }
     }
     first.append(&mut last);
     let mut script = first.join("\n\n");
     if !drops.is_empty() {
-        script += "\n\n-- Solo en el destino. Quite el comentario a lo que quiera borrar.\n";
+        script += tr("\n\n-- Solo en el destino. Quite el comentario a lo que quiera borrar.\n");
         let commented: Vec<String> = drops.iter().flat_map(|d| d.lines()).map(|l| format!("-- {l}")).collect();
         script += &commented.join("\n");
     }

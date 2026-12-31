@@ -1,5 +1,6 @@
 //! Color de un servidor o de una base, para distinguir, por ejemplo,
 //! producción de pruebas.
+use crate::core::i18n::{tr};
 use super::App;
 use crate::core::store::{Profile, ServerKey};
 use eframe::egui::{self, Color32};
@@ -47,12 +48,12 @@ pub fn menu(ui: &mut egui::Ui) -> Option<Option<usize>> {
     let mut chosen = None;
     ui.menu_button("Color", |ui| {
         for (i, (name, color)) in CHOICES.iter().enumerate() {
-            if ui.button(egui::RichText::new(format!("⏺ {name}")).color(*color)).clicked() {
+            if ui.button(egui::RichText::new(format!("⏺ {}", tr(name))).color(*color)).clicked() {
                 chosen = Some(Some(i));
                 ui.close_menu();
             }
         }
-        if ui.button("Sin color").clicked() {
+        if ui.button(tr("Sin color")).clicked() {
             chosen = Some(None);
             ui.close_menu();
         }

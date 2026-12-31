@@ -1,5 +1,6 @@
 //! Ventanas internas: una de consultas por base de datos, con sus pestañas, y
 //! una por cada objeto abierto. La barra inferior cambia entre ellas.
+use crate::core::i18n::{fill, tr};
 use super::{colors, icons::{self, Glyph}};
 use super::{tree::server_heading, App};
 use crate::core::store;
@@ -53,7 +54,7 @@ fn closable_tab(
     }
     let color = if button.hovered() { ui.visuals().strong_text_color() } else { style.text_color() };
     painter.text(cross_rect.center(), egui::Align2::CENTER_CENTER, "×", font, color);
-    let button = button.on_hover_text("Cerrar");
+    let button = button.on_hover_text(tr("Cerrar"));
 
     let close = button.clicked() || button.middle_clicked() || response.middle_clicked();
     (response, close)
@@ -108,21 +109,21 @@ impl App {
     pub(super) fn delete_ui(&mut self, ctx: &egui::Context) {
         let Some(tabs) = &self.deleting else { return };
         let (mut confirm, mut cancel) = (false, false);
-        egui::Window::new("Borrar consultas")
+        egui::Window::new(tr("Borrar consultas"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 let what = match tabs.len() {
-                    1 => "esta consulta".to_string(),
-                    n => format!("las {n} consultas de esta ventana"),
+                    1 => tr("esta consulta").to_string(),
+                    n => fill(tr("las {} consultas de esta ventana"), &[&n]),
                 };
-                ui.label(format!("¿Borrar {what}? El SQL escrito se pierde."));
-                ui.weak("Lo ya ejecutado sigue en el historial. Lo no confirmado se revierte.");
+                ui.label(fill(tr("¿Borrar {}? El SQL escrito se pierde."), &[&what]));
+                ui.weak(tr("Lo ya ejecutado sigue en el historial. Lo no confirmado se revierte."));
                 ui.horizontal(|ui| {
-                    confirm = ui.button("Borrar").clicked();
-                    cancel = ui.button("Cancelar").clicked();
+                    confirm = ui.button(tr("Borrar")).clicked();
+                    cancel = ui.button(tr("Cancelar")).clicked();
                 });
             });
         if confirm {
@@ -136,16 +137,16 @@ impl App {
     pub(super) fn close_ui(&mut self, ctx: &egui::Context) {
         let Some(tab) = self.closing else { return };
         let (mut confirm, mut cancel) = (false, false);
-        egui::Window::new("Cerrar ventana")
+        egui::Window::new(tr("Cerrar ventana"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
-                ui.label("Esta ventana tiene cambios sin guardar ni compilar. Si cierra, se pierden.");
+                ui.label(tr("Esta ventana tiene cambios sin guardar ni compilar. Si cierra, se pierden."));
                 ui.horizontal(|ui| {
-                    confirm = ui.button("Cerrar y descartar").clicked();
-                    cancel = ui.button("Seguir editando").clicked();
+                    confirm = ui.button(tr("Cerrar y descartar")).clicked();
+                    cancel = ui.button(tr("Seguir editando")).clicked();
                 });
             });
         if confirm {
@@ -166,28 +167,31 @@ impl App {
             return;
         }
         let (mut confirm, mut cancel) = (false, ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)));
-        egui::Window::new("Cerrar SQLManager")
+        egui::Window::new(tr("Cerrar SQLManager"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
-                ui.label("¿Cerrar SQLManager?");
+                ui.label(tr("¿Cerrar SQLManager?"));
                 let lines = self.editor.quit_warnings();
                 if lines.is_empty() {
-                    ui.weak("Las consultas escritas se conservan.");
+                    ui.weak(tr("Las consultas escritas se conservan."));
                 }
                 for line in lines {
                     ui.weak(line);
                 }
                 ui.horizontal(|ui| {
-                    confirm = ui.button("Cerrar").clicked();
-                    cancel |= ui.button("Cancelar").clicked();
+                    confirm = ui.button(tr("Cerrar")).clicked();
+                    cancel |= ui.button(tr("Cancelar")).clicked();
                 });
             });
         if confirm {
             self.quit_confirmed = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if cancel {
+            self.relaunch = None;
         }
         if confirm || cancel {
             self.quitting = false;
@@ -206,21 +210,21 @@ impl App {
                     let key = p.server_key();
                     let server = store::by_server(&self.profiles).into_iter().find(|s| s.0 == key);
                     let server = server.map_or_else(|| p.host.clone(), |(k, list)| server_heading(&k, &list));
-                    format!(" · {} en {server}", p.database)
+                    fill(tr(" · {} en {}"), &[&p.database, &server])
                 });
                 let Some(id) = conn else { continue };
-                let title = format!("Consultas{}", name.unwrap_or_default());
+                let title = format!("{}{}", tr("Consultas"), name.unwrap_or_default());
                 let color = self.profile(id).and_then(|p| colors::of(&self.colors, p));
                 let selected = current == Some((conn, None)) && !self.editor.idle();
                 // Un identificador que no choque con el de ninguna pestaña.
                 let key = u64::MAX - id as u64;
-                let (response, closed) = closable_tab(ui, selected, key, Glyph::Query, &title, "Consultas", color);
+                let (response, closed) = closable_tab(ui, selected, key, Glyph::Query, &title, tr("Consultas"), color);
                 response.context_menu(|ui| {
-                    if ui.button("Cerrar ventana").clicked() {
+                    if ui.button(tr("Cerrar ventana")).clicked() {
                         close_queries = Some(id);
                         ui.close_menu();
                     }
-                    if ui.button("Desconectar").clicked() {
+                    if ui.button(tr("Desconectar")).clicked() {
                         disconnect = Some(id);
                         ui.close_menu();
                     }
@@ -246,7 +250,7 @@ impl App {
             for (tab, title, glyph) in self.editor.panel_windows() {
                 ui.separator();
                 let selected = self.editor.active_panel() == Some(tab);
-                let (response, closed) = closable_tab(ui, selected, tab, glyph, &title, "Administración", None);
+                let (response, closed) = closable_tab(ui, selected, tab, glyph, &title, tr("Administración"), None);
                 let shown = response.clicked();
                 if closed {
                     close = Some(tab);
@@ -305,7 +309,7 @@ impl App {
                     continue;
                 }
                 let selected = current == Some(tab);
-                let hint = "Doble clic para cambiar el nombre";
+                let hint = tr("Doble clic para cambiar el nombre");
                 let (response, closed) = closable_tab(ui, selected, tab, Glyph::Query, &title, hint, None);
                 if closed {
                     // Como «Borrar esta consulta»: si tiene texto, se pregunta.
@@ -318,10 +322,10 @@ impl App {
                 }
                 response.context_menu(|ui| {
                     for (label, shortcut, action) in [
-                        ("Nueva consulta", "⌘/Ctrl+N", QueryCommand::New),
-                        ("Borrar esta consulta", "Shift+Alt+Supr", QueryCommand::Delete(tab)),
-                        ("Borrar todas las consultas", "Shift+Ctrl+Supr", QueryCommand::DeleteAll),
-                        ("Cambiar nombre", "Ctrl+F2", QueryCommand::Rename(tab)),
+                        (tr("Nueva consulta"), "⌘/Ctrl+N", QueryCommand::New),
+                        (tr("Borrar esta consulta"), "Shift+Alt+Supr", QueryCommand::Delete(tab)),
+                        (tr("Borrar todas las consultas"), "Shift+Ctrl+Supr", QueryCommand::DeleteAll),
+                        (tr("Cambiar nombre"), "Ctrl+F2", QueryCommand::Rename(tab)),
                     ] {
                         if ui.add(egui::Button::new(label).shortcut_text(shortcut)).clicked() {
                             command = Some(action);
@@ -330,7 +334,7 @@ impl App {
                     }
                 });
             }
-            if icons::button(ui, Glyph::Plus, "").on_hover_text("Nueva consulta (⌘/Ctrl+N)").clicked() {
+            if icons::button(ui, Glyph::Plus, "").on_hover_text(tr("Nueva consulta (⌘/Ctrl+N)")).clicked() {
                 command = Some(QueryCommand::New);
             }
         });

@@ -1,4 +1,5 @@
 //! Ficha de un objeto: ocupa una pestaña con su estructura y sus acciones.
+use crate::core::i18n::{fill, tr};
 use super::{
     code,
     data_view::DataPage,
@@ -118,7 +119,7 @@ impl App {
         let mut open = None;
         let mut copy = false;
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading(format!("{}.{}", object.schema, object.name));
+            ui.heading(format!("{}.{}", object.schema, crate::core::engine::display_name(object.name.clone())));
             ui.weak(kind_name(object.kind));
             if !error.is_empty() {
                 ui.colored_label(ui.visuals().error_fg_color, &error);
@@ -147,21 +148,21 @@ impl App {
                             });
                         }
                     }
-                    builder = ui.button("Constructor…").clicked();
-                    load = ui.button("Cargar datos…").clicked();
-                    export = ui.button("Exportar…").clicked();
+                    builder = ui.button(tr("Constructor…")).clicked();
+                    load = ui.button(tr("Cargar datos…")).clicked();
+                    export = ui.button(tr("Exportar…")).clicked();
                 }
                 if d.object.kind == ObjectKind::Table {
-                    edit = ui.button("Editar datos…").clicked();
-                    design = ui.button("Modificar tabla…").clicked();
-                    copy = ui.button("Copiar a…").clicked();
-                    ui.menu_button("Mantenimiento", |ui| {
+                    edit = ui.button(tr("Editar datos…")).clicked();
+                    design = ui.button(tr("Modificar tabla…")).clicked();
+                    copy = ui.button(tr("Copiar a…")).clicked();
+                    ui.menu_button(tr("Mantenimiento"), |ui| {
                         let name = sql::qualified(&d.object.schema, &d.object.name);
                         for (label, command, warning) in [
-                            ("Analizar estadísticas", "ANALYZE", None),
-                            ("Limpiar y analizar", "VACUUM (ANALYZE)", None),
-                            ("Compactar (VACUUM FULL)", "VACUUM (FULL, ANALYZE)", Some("Bloquea la tabla mientras dura.")),
-                            ("Reindexar", "REINDEX TABLE", Some("Bloquea las escrituras mientras dura.")),
+                            (tr("Analizar estadísticas"), "ANALYZE", None),
+                            (tr("Limpiar y analizar"), "VACUUM (ANALYZE)", None),
+                            ("Compactar (VACUUM FULL)", "VACUUM (FULL, ANALYZE)", Some(tr("Bloquea la tabla mientras dura."))),
+                            (tr("Reindexar"), "REINDEX TABLE", Some(tr("Bloquea las escrituras mientras dura."))),
                         ] {
                             if ui.button(label).clicked() {
                                 maintain = Some((format!("{command} {name}"), warning));
@@ -171,37 +172,37 @@ impl App {
                     });
                 }
                 if d.object.kind.has_rows() {
-                    grant = ui.button("Permisos…").clicked();
+                    grant = ui.button(tr("Permisos…")).clicked();
                 }
-                reload = ui.button("Actualizar").clicked();
+                reload = ui.button(tr("Actualizar")).clicked();
             });
             ui.separator();
 
             let mut sections = Vec::new();
             if d.object.kind.has_rows() {
-                sections.push((Section::Fields, format!("Campos ({})", d.columns.len())));
+                sections.push((Section::Fields, fill(tr("Campos ({})"), &[&d.columns.len()])));
             }
             if d.object.kind == ObjectKind::Table {
-                sections.push((Section::ForeignKeys, format!("Claves foráneas ({})", d.foreign_keys.len())));
-                sections.push((Section::Constraints, format!("Restricciones ({})", d.constraints.len())));
+                sections.push((Section::ForeignKeys, fill(tr("Claves foráneas ({})"), &[&d.foreign_keys.len()])));
+                sections.push((Section::Constraints, fill(tr("Restricciones ({})"), &[&d.constraints.len()])));
             }
             if matches!(d.object.kind, ObjectKind::Table | ObjectKind::MaterializedView) {
-                sections.push((Section::Indexes, format!("Índices ({})", d.indexes.len())));
+                sections.push((Section::Indexes, fill(tr("Índices ({})"), &[&d.indexes.len()])));
             }
             if d.object.kind.has_rows() {
-                sections.push((Section::Triggers, format!("Disparadores ({})", d.triggers.len())));
+                sections.push((Section::Triggers, fill(tr("Disparadores ({})"), &[&d.triggers.len()])));
             }
             if d.object.kind.has_rows() {
-                sections.push((Section::Data, "Datos".to_string()));
+                sections.push((Section::Data, tr("Datos").to_string()));
             }
             let total = d.dependencies.used_by.len() + d.dependencies.uses.len();
             if d.object.kind == ObjectKind::Function {
-                sections.push((Section::Code, "Código".to_string()));
+                sections.push((Section::Code, tr("Código").to_string()));
             }
             if d.object.kind == ObjectKind::Sequence {
-                sections.push((Section::Sequence, "Secuencia".to_string()));
+                sections.push((Section::Sequence, tr("Secuencia").to_string()));
             }
-            sections.push((Section::Dependencies, format!("Dependencias ({total})")));
+            sections.push((Section::Dependencies, fill(tr("Dependencias ({})"), &[&total])));
             sections.push((Section::Ddl, "DDL".to_string()));
             ui.horizontal_wrapped(|ui| {
                 for (value, label) in sections {
@@ -222,10 +223,10 @@ impl App {
                 Section::Sequence => self.sequence_ui(ui, tab, conn, d),
                 Section::Ddl => {
                     ui.horizontal(|ui| {
-                        if ui.button("Abrir en una consulta").clicked() {
+                        if ui.button(tr("Abrir en una consulta")).clicked() {
                             query = Some(d.ddl.clone());
                         }
-                        if ui.button("Copiar").clicked() {
+                        if ui.button(tr("Copiar")).clicked() {
                             ui.ctx().copy_text(d.ddl.clone());
                         }
                     });
@@ -255,7 +256,7 @@ impl App {
             let target = self.links.get(&conn).and_then(|l| l.symbols.table(&schema, &name).cloned());
             match target {
                 Some(t) => self.open_object(conn, t),
-                None => self.status = format!("No se encontró {schema}.{name}; actualice los objetos"),
+                None => self.status = fill(tr("No se encontró {}.{}; actualice los objetos"), &[&schema, &name]),
             }
         }
         if let Some(q) = query {
@@ -280,7 +281,7 @@ impl App {
             self.open_grants(conn, d.object.schema.clone(), d.object.name.clone(), d.object.oid);
         }
         if let Some((statement, warning)) = maintain {
-            let mut script = Script::new(conn, "Mantenimiento de la tabla", vec![statement], After::Schema);
+            let mut script = Script::new(conn, tr("Mantenimiento de la tabla"), vec![statement], After::Schema);
             script.transactional = false;
             script.warning = warning.map(str::to_string);
             self.review(script);
@@ -290,21 +291,21 @@ impl App {
 
 fn kind_name(kind: ObjectKind) -> &'static str {
     match kind {
-        ObjectKind::Table => "Tabla",
-        ObjectKind::View => "Vista",
-        ObjectKind::MaterializedView => "Vista materializada",
-        ObjectKind::ForeignTable => "Tabla foránea",
-        ObjectKind::Sequence => "Secuencia",
-        ObjectKind::Function => "Función o procedimiento",
-        ObjectKind::Type => "Tipo o dominio",
-        ObjectKind::Index => "Índice",
-        ObjectKind::Trigger => "Disparador",
+        ObjectKind::Table => tr("Tabla"),
+        ObjectKind::View => tr("Vista"),
+        ObjectKind::MaterializedView => tr("Vista materializada"),
+        ObjectKind::ForeignTable => tr("Tabla foránea"),
+        ObjectKind::Sequence => tr("Secuencia"),
+        ObjectKind::Function => tr("Función o procedimiento"),
+        ObjectKind::Type => tr("Tipo o dominio"),
+        ObjectKind::Index => tr("Índice"),
+        ObjectKind::Trigger => tr("Disparador"),
     }
 }
 
 fn definitions(ui: &mut egui::Ui, list: &[(String, String)]) {
     if list.is_empty() {
-        ui.weak("No hay ninguno.");
+        ui.weak(tr("No hay ninguno."));
     }
     egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
         for (name, definition) in list {
@@ -318,17 +319,17 @@ fn definitions(ui: &mut egui::Ui, list: &[(String, String)]) {
 fn dependencies(ui: &mut egui::Ui, d: &Details, open: &mut Option<Object>) {
     let name = format!("{}.{}", d.object.schema, d.object.name);
     if d.object.kind == ObjectKind::Function {
-        ui.weak("PostgreSQL no registra lo que se usa dentro del cuerpo de la mayoría de las funciones.");
+        ui.weak(tr("PostgreSQL no registra lo que se usa dentro del cuerpo de la mayoría de las funciones."));
     }
     ui.columns(2, |columns| {
         let sides = [
-            (format!("Objetos que dependen de {name}"), &d.dependencies.used_by),
-            (format!("Objetos de los que depende {name}"), &d.dependencies.uses),
+            (fill(tr("Objetos que dependen de {}"), &[&name]), &d.dependencies.used_by),
+            (fill(tr("Objetos de los que depende {}"), &[&name]), &d.dependencies.uses),
         ];
         for (side, ((title, list), ui)) in sides.into_iter().zip(columns).enumerate() {
             ui.strong(title);
             if list.is_empty() {
-                ui.weak("No hay ninguno.");
+                ui.weak(tr("No hay ninguno."));
             }
             egui::ScrollArea::both().id_salt(("depends", side)).auto_shrink(false).show(ui, |ui| {
                 // La lista viene ordenada por esquema y tipo.
@@ -369,7 +370,7 @@ enum Cell {
 fn grid(ui: &mut egui::Ui, titles: &[&str], widths: &[f32], rows: &[Vec<Cell>]) -> Option<(String, String)> {
     let mut follow = None;
     if rows.is_empty() {
-        ui.weak("No hay ninguno.");
+        ui.weak(tr("No hay ninguno."));
         return None;
     }
     egui::ScrollArea::horizontal().show(ui, |ui| {
@@ -415,15 +416,15 @@ fn grid(ui: &mut egui::Ui, titles: &[&str], widths: &[f32], rows: &[Vec<Cell>]) 
 fn check_time(deferrable: bool, initially_deferred: bool) -> String {
     match (deferrable, initially_deferred) {
         (false, _) => String::new(),
-        (true, false) => "Inmediata".into(),
-        (true, true) => "Al confirmar".into(),
+        (true, false) => tr("Inmediata").into(),
+        (true, true) => tr("Al confirmar").into(),
     }
 }
 
 fn foreign_keys(ui: &mut egui::Ui, d: &Details, follow: &mut Option<(String, String)>) {
     let titles = [
-        "Clave foránea", "Campo", "Tabla referida", "Campo referido", "Al actualizar", "Al borrar", "Diferible",
-        "Comprobación", "Descripción",
+        tr("Clave foránea"), tr("Campo"), tr("Tabla referida"), tr("Campo referido"), tr("Al actualizar"), tr("Al borrar"), tr("Diferible"),
+        tr("Comprobación"), tr("Descripción"),
     ];
     let widths = [220.0, 140.0, 180.0, 140.0, 110.0, 110.0, 80.0, 110.0, 220.0];
     let rows: Vec<Vec<Cell>> = d
@@ -448,8 +449,8 @@ fn foreign_keys(ui: &mut egui::Ui, d: &Details, follow: &mut Option<(String, Str
 
 fn indexes(ui: &mut egui::Ui, d: &Details) {
     let titles = [
-        "Índice", "Expresión", "Campos", "Tipo", "Único", "Clave primaria", "Condición", "Descripción", "Diferible",
-        "Comprobación",
+        tr("Índice"), tr("Expresión"), tr("Campos"), tr("Tipo"), tr("Único"), tr("Clave primaria"), tr("Condición"), tr("Descripción"), tr("Diferible"),
+        tr("Comprobación"),
     ];
     let widths = [220.0, 160.0, 180.0, 70.0, 60.0, 100.0, 180.0, 200.0, 70.0, 110.0];
     let rows: Vec<Vec<Cell>> = d
@@ -472,7 +473,7 @@ fn indexes(ui: &mut egui::Ui, d: &Details) {
         .collect();
     grid(ui, &titles, &widths, &rows);
     ui.add_space(6.0);
-    ui.collapsing("SQL de los índices", |ui| {
+    ui.collapsing(tr("SQL de los índices"), |ui| {
         for i in &d.indexes {
             ui.add(egui::Label::new(egui::RichText::new(format!("{};", i.definition)).monospace()).selectable(true));
         }
@@ -489,7 +490,7 @@ fn markers(ui: &mut egui::Ui, primary: bool, foreign: bool) {
         let (c, r) = (rect.center(), 5.0);
         let points = vec![c + egui::vec2(0.0, -r), c + egui::vec2(r, 0.0), c + egui::vec2(0.0, r), c + egui::vec2(-r, 0.0)];
         ui.painter().add(egui::Shape::convex_polygon(points, Color32::from_rgb(210, 50, 50), egui::Stroke::NONE));
-        response.on_hover_text("Clave foránea");
+        response.on_hover_text(tr("Clave foránea"));
     }
 }
 
@@ -510,7 +511,7 @@ fn fields(ui: &mut egui::Ui, d: &Details) {
             .column(Column::initial(240.0).resizable(true).clip(true))
             .column(Column::initial(240.0).resizable(true).clip(true))
             .header(22.0, |mut header| {
-                for title in ["", "Campo", "Tipo", "Clave", "No nulo", "Por defecto", "Descripción"] {
+                for title in ["", tr("Campo"), tr("Tipo"), tr("Clave"), tr("No nulo"), tr("Por defecto"), tr("Descripción")] {
                     header.col(|ui| {
                         ui.strong(title);
                     });
@@ -522,13 +523,13 @@ fn fields(ui: &mut egui::Ui, d: &Details) {
                     let foreign: Vec<_> = d.foreign_keys.iter().filter(|f| f.columns.contains(&c.name)).collect();
                     let mut keys = Vec::new();
                     if c.primary_key {
-                        keys.push("Primaria");
+                        keys.push(tr("Primaria"));
                     }
                     if !foreign.is_empty() {
-                        keys.push("Foránea");
+                        keys.push(tr("Foránea"));
                     }
                     if let Some(unique) = c.unique {
-                        keys.push(if unique { "Única" } else { "Única (compuesta)" });
+                        keys.push(if unique { tr("Única") } else { tr("Única (compuesta)") });
                     }
                     row.col(|ui| markers(ui, c.primary_key, !foreign.is_empty()));
                     row.col(|ui| text(ui, &c.name));
@@ -540,7 +541,7 @@ fn fields(ui: &mut egui::Ui, d: &Details) {
                             .collect();
                         let label = ui.add(egui::Label::new(keys.join(", ")).truncate());
                         if !targets.is_empty() {
-                            label.on_hover_text(format!("Referencia a {}", targets.join("; ")));
+                            label.on_hover_text(fill(tr("Referencia a {}"), &[&targets.join("; ")]));
                         }
                     });
                     row.col(|ui| {
@@ -549,7 +550,7 @@ fn fields(ui: &mut egui::Ui, d: &Details) {
                     });
                     row.col(|ui| {
                         let value = match (&c.default, c.identity, c.generated) {
-                            (Some(v), _, true) => format!("calculada: {v}"),
+                            (Some(v), _, true) => fill(tr("calculada: {}"), &[&v]),
                             (Some(v), _, _) => v.clone(),
                             (None, true, _) => "identidad".into(),
                             _ => String::new(),

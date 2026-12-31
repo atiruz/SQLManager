@@ -3,6 +3,8 @@ uniffi::setup_scaffolding!();
 
 pub mod engine;
 pub mod highlight;
+pub mod i18n;
+pub mod update;
 pub mod xml;
 mod xsd;
 

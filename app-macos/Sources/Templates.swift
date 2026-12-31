@@ -46,8 +46,8 @@ struct TemplatesSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Plantillas de autocompletado").font(.headline)
-            Text("Escriba la combinación y un espacio en el editor para insertar su texto.")
+            Text(L("Plantillas de autocompletado")).font(.headline)
+            Text(L("Escriba la combinación y un espacio en el editor para insertar su texto."))
                 .foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 12) {
                 names.frame(width: 170)
@@ -59,20 +59,20 @@ struct TemplatesSheet: View {
                 }
             }
             .frame(height: 300)
-            Picker("El texto se inserta", selection: $draft.letters) {
-                Text("tal cual").tag(LetterCase.asIs)
-                Text("en MAYÚSCULAS").tag(LetterCase.upper)
-                Text("en minúsculas").tag(LetterCase.lower)
+            Picker(L("El texto se inserta"), selection: $draft.letters) {
+                Text(L("tal cual")).tag(LetterCase.asIs)
+                Text(L("en MAYÚSCULAS")).tag(LetterCase.upper)
+                Text(L("en minúsculas")).tag(LetterCase.lower)
             }
             .pickerStyle(.radioGroup)
             .horizontalRadioGroupLayout()
             Divider()
             HStack {
-                Button("Restaurar las iniciales") { draft = defaultTemplates(); chosen = 0 }
-                    .help("Se aplica al guardar")
+                Button(L("Restaurar las iniciales")) { draft = defaultTemplates(); chosen = 0 }
+                    .help(L("Se aplica al guardar"))
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Guardar") { save() }
+                Button(L("Cancelar")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Guardar")) { save() }
             }
         }
         .padding()
@@ -91,8 +91,8 @@ struct TemplatesSheet: View {
                             get: { draft.list.indices.contains(i) && draft.list[i].active },
                             set: { if draft.list.indices.contains(i) { draft.list[i].active = $0 } }))
                             .labelsHidden()
-                            .help("Activa")
-                        Text(draft.list[i].abbreviation.isEmpty ? "(sin nombre)" : draft.list[i].abbreviation)
+                            .help(L("Activa"))
+                        Text(draft.list[i].abbreviation.isEmpty ? L("(sin nombre)") : draft.list[i].abbreviation)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                             .onTapGesture { chosen = i }
@@ -101,11 +101,11 @@ struct TemplatesSheet: View {
                 }
             }
             HStack {
-                Button("+ Nueva") {
+                Button(L("+ Nueva")) {
                     draft.list.append(TemplateItem(abbreviation: "", expansion: "{cursor}", active: true))
                     chosen = draft.list.count - 1
                 }
-                Button("Eliminar") {
+                Button(L("Eliminar")) {
                     draft.list.remove(at: chosen)
                     chosen = max(0, chosen - 1)
                 }
@@ -127,12 +127,12 @@ struct TemplatesSheet: View {
             get: { draft.list.indices.contains(i) ? draft.list[i].expansion : "" },
             set: { if draft.list.indices.contains(i) { draft.list[i].expansion = $0 } })
         return VStack(alignment: .leading) {
-            TextField("Combinación", text: abbreviation).frame(width: 240).autocorrectionDisabled()
+            TextField(L("Combinación"), text: abbreviation).frame(width: 240).autocorrectionDisabled()
             HStack {
-                Text("Insertar")
+                Text(L("Insertar"))
                 Button("Cursor") { expansion.wrappedValue += "{cursor}" }
-                Button("Fecha") { expansion.wrappedValue += "{fecha}" }
-                Button("Hora") { expansion.wrappedValue += "{hora}" }
+                Button(L("Fecha")) { expansion.wrappedValue += "{fecha}" }
+                Button(L("Hora")) { expansion.wrappedValue += "{hora}" }
             }
             PlainTextView(text: expansion).border(Color.secondary.opacity(0.3))
         }
@@ -141,7 +141,7 @@ struct TemplatesSheet: View {
     private func save() {
         do {
             try model.engine.saveTemplates(templates: draft)
-            model.status = "Plantillas guardadas"
+            model.status = L("Plantillas guardadas")
             dismiss()
         } catch { model.report(error) }
     }

@@ -1,5 +1,6 @@
 //! Cuadro de SQL: números de línea, objetos subrayados y autocompletado.
 use crate::core::highlight::{paint, Paint};
+use crate::core::i18n::{fill, tr};
 use crate::core::{
     templates::Templates,
     catalog::Object,
@@ -22,6 +23,8 @@ pub struct Popup {
     chosen: usize,
     /// Byte del cursor al que corresponde la lista.
     cursor: usize,
+    /// La lista se pidió con Ctrl+Espacio y se filtra al escribir.
+    listing: bool,
     rect: Option<egui::Rect>,
     /// Selección pedida desde fuera (buscar, formatear).
     show: Option<(usize, usize)>,
@@ -119,6 +122,8 @@ fn accept(ctx: &egui::Context, id: egui::Id, text: &mut String, popup: &mut Popu
         if completion.objects {
             back = usize::from(c.name.ends_with("()") && !c.data_type.ends_with("()"));
             c.name.clone()
+        } else if completion.ready {
+            c.name.clone()
         } else {
             complete::written(&c.name)
         }
@@ -207,7 +212,7 @@ pub fn show(
                 .code_editor()
                 .desired_width(f32::INFINITY)
                 .desired_rows(rows)
-                .hint_text("Escriba SQL aquí · Ctrl+Espacio lista los objetos")
+                .hint_text(tr("Escriba SQL aquí · Ctrl+Espacio lista columnas u objetos"))
                 .layouter(&mut |ui, t: &str, wrap| {
                     let job = highlight(t, symbols, dark, wrap, true);
                     ui.fonts(|f| f.layout_job(job))
@@ -275,19 +280,18 @@ pub fn show(
 
     // La lista se abre o se actualiza al escribir, y se cierra al mover el cursor.
     let over_popup = popup.rect.is_some_and(|r| ui.input(|i| i.pointer.interact_pos().is_some_and(|p| r.contains(p))));
-    // La lista de objetos sigue abierta y se filtra mientras se escribe.
-    let listing = popup.completion.as_ref().is_some_and(|c| c.objects);
+    // La lista pedida sigue abierta y se filtra mientras se escribe.
+    let listing = popup.listing && popup.completion.is_some();
     if out.response.changed() || asked {
         let found = cursor.and_then(|c| {
             let byte = byte_of(text, c);
             // Tras `alias.` van sus columnas.
-            complete::columns(text, byte, symbols)
-                .or_else(|| (asked || listing).then(|| complete::objects(text, byte, symbols)).flatten())
-                .map(|list| (byte, list))
+            complete::suggest(text, byte, symbols, asked || listing).map(|list| (byte, list))
         });
         popup.chosen = 0;
         popup.cursor = found.as_ref().map_or(0, |f| f.0);
         popup.completion = found.map(|f| f.1);
+        popup.listing = asked || listing;
     } else if !over_popup {
         let moved = cursor.is_some_and(|c| byte_of(text, c) != popup.cursor);
         if moved || !out.response.has_focus() {
@@ -323,8 +327,8 @@ pub fn show(
                     }
                 }
                 if labels.len() > VISIBLE {
-                    let what = if completion.objects { "objetos" } else { "columnas" };
-                    ui.weak(format!("{} {what} · siga escribiendo o use las flechas", completion.columns.len()));
+                    let what = if completion.objects { tr("objetos") } else { tr("columnas") };
+                    ui.weak(fill(tr("{} {} · siga escribiendo o use las flechas"), &[&completion.columns.len(), &what]));
                 }
             });
         });

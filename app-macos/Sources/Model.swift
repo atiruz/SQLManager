@@ -11,7 +11,7 @@ final class Model: ObservableObject {
     @Published var objects: [String: [Object]] = [:]
     @Published var tabs: [QueryTab] = []
     @Published var selected: QueryTab.ID?
-    @Published var status = "Doble clic en una conexión para abrirla"
+    @Published var status = L("Doble clic en una conexión para abrirla")
     @Published var editing: Editing?
     /// Fichas de objetos abiertas como ventanas internas.
     @Published var windows: [InternalWindow] = []
@@ -108,13 +108,13 @@ final class Model: ObservableObject {
         save()
         do {
             try engine.exportConfig(path: url.path)
-            status = "Configuración exportada a \(url.lastPathComponent)"
+            status = L("Configuración exportada a {}", url.lastPathComponent)
         } catch { report(error) }
     }
 
     func chooseImport() {
         let panel = NSOpenPanel()
-        panel.message = "Configuración de SQLManager (.json) o de la aplicación anterior (.reg)"
+        panel.message = L("Configuración de SQLManager (.json) o de la aplicación anterior (.reg)")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             showImport = ImportRequest(path: url.path, preview: try engine.previewConfig(path: url.path))
@@ -164,7 +164,7 @@ final class Model: ObservableObject {
         // Ya conectada: basta con volver a mostrar sus consultas.
         if connected.contains(id) { reveal(id); reopenQueries(id); return }
         reveal(id)
-        status = "Conectando…"
+        status = L("Conectando…")
         background({ engine in
             let version = try engine.connect(id: id)
             return (version, try engine.schemas(id: id))
@@ -179,7 +179,7 @@ final class Model: ObservableObject {
                 self.schemas[id] = schemas
                 self.expanded.formUnion(["d:\(id)", "c:\(id)/public"])
                 self.reveal(id)
-                self.status = "Conectado a PostgreSQL \(version)"
+                self.status = L("Conectado a PostgreSQL {}", version)
                 // Se vuelven a ver las pestañas de esta base; si no tiene, se crea una.
                 if let own = self.tabs.first(where: { $0.conn == id }) {
                     self.selected = own.id
@@ -211,16 +211,16 @@ final class Model: ObservableObject {
     /// Avisos para la confirmación de salida.
     var quitWarnings: [String] {
         var lines: [String] = []
-        if tabs.contains(where: \.running) { lines.append("Hay una consulta en ejecución.") }
+        if tabs.contains(where: \.running) { lines.append(L("Hay una consulta en ejecución.")) }
         let unsaved = windows.contains { window in
             if let role = window as? RoleWindow { return role.dirty }
             if let design = window as? DesignWindow { return design.dirty }
             guard let object = window as? ObjectWindow else { return false }
             return object.code != object.loaded || object.sequence != object.original || object.data?.isEditing == true
         }
-        if unsaved { lines.append("Hay cambios sin guardar en una ventana abierta: se perderán.") }
+        if unsaved { lines.append(L("Hay cambios sin guardar en una ventana abierta: se perderán.")) }
         if profiles.contains(where: { connected.contains($0.id) && $0.manualCommit }) {
-            lines.append("Lo que no haya confirmado en las transacciones se revertirá.")
+            lines.append(L("Lo que no haya confirmado en las transacciones se revertirá."))
         }
         return lines
     }
@@ -233,7 +233,7 @@ final class Model: ObservableObject {
         connected.remove(id)
         schemas[id] = nil
         objects = objects.filter { !$0.key.hasPrefix("\(id)/") }
-        status = "Desconectado"
+        status = L("Desconectado")
         save()
         showSomething(preferred: selected)
     }
@@ -247,7 +247,7 @@ final class Model: ObservableObject {
 
     func adoptOrphans() {
         guard let conn = activeConnection ?? connected.first else {
-            status = "Primero conéctese a una base de datos"
+            status = L("Primero conéctese a una base de datos")
             return
         }
         let found = orphanTabs
@@ -255,7 +255,7 @@ final class Model: ObservableObject {
         closedQueries.remove(conn)
         activeWindow = nil
         selected = found.first?.id ?? selected
-        status = "\(found.count) consultas traídas a \(windowName(conn))"
+        status = L("{} consultas traídas a {}", found.count, windowName(conn))
         save()
     }
 
@@ -271,7 +271,7 @@ final class Model: ObservableObject {
 
     func closeQueries(_ conn: Int64) {
         if tabs.contains(where: { $0.conn == conn && $0.results.contains(where: \.isEditing) }) {
-            status = "Confirme o cancele la fila en edición antes de cerrar la ventana"
+            status = L("Confirme o cancele la fila en edición antes de cerrar la ventana")
             return
         }
         closedQueries.insert(conn)
@@ -279,7 +279,7 @@ final class Model: ObservableObject {
             selected = openTabs.first?.id
             if selected == nil && activeWindow == nil { activeWindow = windows.last?.id }
         }
-        status = "Ventana cerrada. Doble clic en la base para volver a abrirla"
+        status = L("Ventana cerrada. Doble clic en la base para volver a abrirla")
         save()
     }
 
@@ -309,7 +309,7 @@ final class Model: ObservableObject {
     }
 
     func describe(_ id: Int64, _ object: Object) {
-        let title = "\(object.schema).\(object.name)"
+        let title = "\(object.schema).\(displayName(name: object.name))"
         if let open = windows.first(where: { $0.owner == id && $0 is ObjectWindow && $0.title == title }) {
             activeWindow = open.id
             return
@@ -330,20 +330,20 @@ final class Model: ObservableObject {
     func closeWindow(_ window: InternalWindow) {
         if (window as? RoleWindow)?.dirty == true {
             activeWindow = window.id
-            status = "Hay cambios sin guardar: guárdelos o use «Descartar y cerrar»"
+            status = L("Hay cambios sin guardar: guárdelos o use «Descartar y cerrar»")
             return
         }
         if (window as? ToolWindow)?.busy == true {
-            status = "Espere a que termine antes de cerrar la ventana"
+            status = L("Espere a que termine antes de cerrar la ventana")
             return
         }
         if (window as? DesignWindow)?.dirty == true {
             activeWindow = window.id
-            status = "Hay cambios sin aplicar: revise el SQL o use «Descartar y cerrar»"
+            status = L("Hay cambios sin aplicar: revise el SQL o use «Descartar y cerrar»")
             return
         }
         if (window as? ObjectWindow)?.data?.isEditing == true {
-            status = "Confirme o cancele la fila en edición antes de cerrar la ventana"
+            status = L("Confirme o cancele la fila en edición antes de cerrar la ventana")
             return
         }
         windows.removeAll { $0.id == window.id }
@@ -361,9 +361,9 @@ final class Model: ObservableObject {
     }
 
     func windowName(_ conn: Int64?) -> String {
-        guard let p = profiles.first(where: { $0.id == conn }) else { return "Consultas" }
+        guard let p = profiles.first(where: { $0.id == conn }) else { return L("Consultas") }
         let server = p.port == 5432 ? p.host : "\(p.host):\(p.port)"
-        return "Consultas · \(p.database) en \(server)"
+        return L("Consultas · {} en {}", p.database, server)
     }
 
     func showQueries(_ conn: Int64?) {
@@ -388,7 +388,7 @@ final class Model: ObservableObject {
     /// Los del servidor de la base que se está usando o está marcada.
     func openCurrentUsers() {
         guard let p = profiles.first(where: { $0.id == (current?.conn ?? marked) }) else {
-            status = "Elija primero una base en el árbol"
+            status = L("Elija primero una base en el árbol")
             return
         }
         openUsers(Self.server(p))
@@ -484,7 +484,7 @@ final class Model: ObservableObject {
         guard let before = window.original, let after = window.sequence else { return }
         do {
             window.pending = try engine.sequenceChanges(before: before, after: after)
-            if window.pending.isEmpty { status = "No hay cambios" }
+            if window.pending.isEmpty { status = L("No hay cambios") }
         } catch { report(error) }
     }
 
@@ -494,7 +494,7 @@ final class Model: ObservableObject {
         background({ try $0.applyChanges(id: conn, statements: statements) }) { result in
             switch result {
             case .success:
-                self.status = "Secuencia modificada"
+                self.status = L("Secuencia modificada")
                 // Si cambió de nombre, la ficha anterior ya no sirve.
                 if window.sequence?.name != window.original?.name || window.sequence?.schema != window.original?.schema {
                     self.closeWindow(window)
@@ -515,7 +515,7 @@ final class Model: ObservableObject {
         let used = tabs.compactMap { Int($0.title) }.max() ?? 0
         guard let target = conn ?? current?.conn ?? marked.flatMap({ connected.contains($0) ? $0 : nil }) ?? connected.first
         else {
-            status = "Primero conéctese a una base de datos"
+            status = L("Primero conéctese a una base de datos")
             return
         }
         closedQueries.remove(target)
@@ -528,15 +528,15 @@ final class Model: ObservableObject {
     /// Borrar SQL escrito se confirma; las pestañas vacías, no.
     func close(_ tab: QueryTab) {
         if tab.running {
-            status = "Espere a que termine la consulta, o cancélela, antes de cerrar la pestaña"
+            status = L("Espere a que termine la consulta, o cancélela, antes de cerrar la pestaña")
             return
         }
         if !tab.sql.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let alert = NSAlert()
-            alert.messageText = "¿Borrar esta consulta? El SQL escrito se pierde."
-            alert.informativeText = "Lo ya ejecutado sigue en el historial."
-            alert.addButton(withTitle: "Borrar").hasDestructiveAction = true
-            alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
+            alert.messageText = L("¿Borrar esta consulta? El SQL escrito se pierde.")
+            alert.informativeText = L("Lo ya ejecutado sigue en el historial.")
+            alert.addButton(withTitle: L("Borrar")).hasDestructiveAction = true
+            alert.addButton(withTitle: L("Cancelar")).keyEquivalent = "\u{1b}"
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         tabs.removeAll { $0.id == tab.id }
@@ -553,7 +553,7 @@ final class Model: ObservableObject {
 
     func openOffline(_ sql: String, title: String? = nil) {
         guard !connected.isEmpty else {
-            status = "Conéctese a una base de datos para abrir la consulta"
+            status = L("Conéctese a una base de datos para abrir la consulta")
             return
         }
         newTab(sql: sql)
@@ -581,11 +581,11 @@ final class Model: ObservableObject {
     func launch(_ action: QueryAction) {
         guard !busyWithDialog, currentWindow == nil, let tab = current, !tab.running else { return }
         guard let conn = tab.conn, connected.contains(conn) else {
-            status = "Primero conéctese a una base de datos"
+            status = L("Primero conéctese a una base de datos")
             return
         }
         if action == .run && tab.results.contains(where: \.isEditing) {
-            status = "Confirme o cancele la fila en edición antes de ejecutar otra consulta"
+            status = L("Confirme o cancele la fila en edición antes de ejecutar otra consulta")
             return
         }
         let text = currentText
@@ -607,7 +607,7 @@ final class Model: ObservableObject {
 
     private func perform(_ action: QueryAction, _ text: String, in tab: QueryTab) {
         guard let conn = tab.conn, connected.contains(conn) else {
-            status = "La conexión está cerrada"
+            status = L("La conexión está cerrada")
             return
         }
         if action == .export {
@@ -621,7 +621,7 @@ final class Model: ObservableObject {
             explain(conn, text, execute: action == .analyze, in: tab)
             return
         }
-        status = "Ejecutando…"
+        status = L("Ejecutando…")
         background({ try $0.execute(id: conn, statement: text) }) { result in
             tab.running = false
             switch result {
@@ -634,7 +634,7 @@ final class Model: ObservableObject {
                 tab.messages = run.messages
                 tab.failed = run.failed
                 tab.showResults = !new.isEmpty
-                self.status = run.failed ? "La consulta terminó con error" : "Correcto"
+                self.status = run.failed ? L("La consulta terminó con error") : L("Correcto")
             case let .failure(error):
                 tab.messages = Self.text(error)
                 tab.failed = true
@@ -646,34 +646,34 @@ final class Model: ObservableObject {
     /// Todas las filas de la consulta, a Excel, CSV o INSERT según la extensión.
     func exportAll(_ conn: Int64, _ query: String) {
         let panel = NSSavePanel()
-        panel.message = "Todas las filas: .xlsx, .csv o .sql (sentencias INSERT)"
+        panel.message = L("Todas las filas: .xlsx, .csv o .sql (sentencias INSERT)")
         panel.nameFieldStringValue = "datos.xlsx"
         panel.allowedContentTypes = ["xlsx", "csv", "sql"].compactMap { UTType(filenameExtension: $0) }
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        status = "Exportando…"
+        status = L("Exportando…")
         background({ try $0.exportQuery(id: conn, query: query, path: url.path) }) { result in
             switch result {
-            case .success: self.status = "Exportado a \(url.path)"
+            case .success: self.status = L("Exportado a {}", url.path)
             case let .failure(error):
                 self.report(error)
                 NSAlert(error: NSError(domain: "SQLManager", code: 1, userInfo: [
-                    NSLocalizedDescriptionKey: "No se pudo exportar", NSLocalizedRecoverySuggestionErrorKey: Self.text(error),
+                    NSLocalizedDescriptionKey: L("No se pudo exportar"), NSLocalizedRecoverySuggestionErrorKey: Self.text(error),
                 ])).runModal()
             }
         }
     }
 
     private func explain(_ conn: Int64, _ text: String, execute: Bool, in tab: QueryTab) {
-        status = execute ? "Analizando…" : "Obteniendo el plan…"
+        status = execute ? L("Analizando…") : L("Obteniendo el plan…")
         background({ try $0.explain(id: conn, statement: text, execute: execute) }) { result in
             tab.running = false
             switch result {
             case let .success(lines):
                 tab.plan = lines
-                tab.messages = "Plan obtenido"
+                tab.messages = L("Plan obtenido")
                 tab.failed = false
                 tab.showResults = true
-                self.status = "Plan obtenido"
+                self.status = L("Plan obtenido")
             case let .failure(error):
                 tab.plan = nil
                 tab.messages = Self.text(error)
@@ -693,7 +693,7 @@ final class Model: ObservableObject {
         guard let conn = current?.conn else { return }
         background({ commit ? try $0.commit(id: conn) : try $0.rollback(id: conn) }) { result in
             switch result {
-            case .success: self.status = commit ? "Transacción confirmada" : "Transacción revertida"
+            case .success: self.status = commit ? L("Transacción confirmada") : L("Transacción revertida")
             case let .failure(error): self.report(error)
             }
         }
@@ -757,7 +757,7 @@ final class UsersWindow: InternalWindow {
     override var icon: String { "person.2" }
     init(server: String) {
         self.server = server
-        super.init(title: "Usuarios · \(server)")
+        super.init(title: L("Usuarios · {}", server))
     }
 }
 
@@ -790,7 +790,7 @@ final class RoleWindow: InternalWindow {
         let access = role.map { r in list.databases.filter { $0.granted.contains(r.name) }.map(\.name) } ?? []
         opened = Form(role: start, access: access)
         form = opened
-        super.init(title: role?.name ?? (login ? "Usuario nuevo" : "Grupo nuevo"))
+        super.init(title: role?.name ?? (login ? L("Usuario nuevo") : L("Grupo nuevo")))
     }
 }
 
@@ -820,7 +820,7 @@ final class ObjectWindow: InternalWindow {
         loaded = description.ddl
         self.conn = conn
         self.description = description
-        page = object.kind == .sequence ? "Propiedades" : (description.columns.isEmpty ? "DDL" : "Campos")
+        page = object.kind == .sequence ? L("Propiedades") : (description.columns.isEmpty ? "DDL" : L("Campos"))
         super.init(title: title)
     }
 }

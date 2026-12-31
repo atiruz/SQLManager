@@ -22,6 +22,11 @@ ditto "$APP" "$TMP/root/SQLManager.app"
 ln -s /Applications "$TMP/root/Applications"
 hdiutil create -quiet -volname "$VOLUME" -srcfolder "$TMP/root" -fs HFS+ -format UDRW -size 60m "$TMP/rw.dmg"
 hdiutil attach -quiet -noautoopen -readwrite "$TMP/rw.dmg"
+# El Finder tarda un poco en ver el disco recién montado.
+for i in $(seq 1 30); do
+    [ "$(osascript -e "tell application \"Finder\" to exists disk \"$VOLUME\"" 2>/dev/null)" = true ] && break
+    sleep 1
+done
 
 osascript <<APPLESCRIPT
 with timeout of 60 seconds

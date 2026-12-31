@@ -1,4 +1,5 @@
 //! Secuencias: lectura de sus propiedades y SQL para modificarlas.
+use crate::i18n::{fill, tr};
 use super::{db::describe, format, sql};
 use anyhow::{bail, Context, Result};
 use tokio_postgres::Client;
@@ -33,7 +34,7 @@ pub async fn load(c: &Client, oid: u32) -> Result<SequenceProps> {
                JOIN pg_catalog.pg_class c ON c.oid = s.seqrelid
                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               WHERE c.oid = $1";
-    let r = c.query_opt(q, &[&oid]).await.map_err(describe)?.context("La secuencia ya no existe")?;
+    let r = c.query_opt(q, &[&oid]).await.map_err(describe)?.context(tr("La secuencia ya no existe"))?;
     let mut s = SequenceProps {
         schema: r.get(0),
         name: r.get(1),
@@ -74,7 +75,7 @@ fn column(schema: &str, owner: &str) -> Result<String> {
     let (schema, table, column) = match parts[..] {
         [table, column] => (schema, table, column),
         [schema, table, column] => (schema, table, column),
-        _ => bail!("«Propiedad de» se escribe como esquema.tabla.columna"),
+        _ => bail!(tr("«Propiedad de» se escribe como esquema.tabla.columna")),
     };
     Ok(format!("{}.{}", sql::qualified(schema, table), sql::ident(column)))
 }
@@ -105,15 +106,15 @@ impl SequenceProps {
     pub fn changes(&self, before: &Self) -> Result<Vec<String>> {
         let mut options = String::new();
         for (label, value, old, clause) in [
-            ("Incremento", &self.increment, &before.increment, "INCREMENT BY"),
-            ("Valor mínimo", &self.min, &before.min, "MINVALUE"),
-            ("Valor máximo", &self.max, &before.max, "MAXVALUE"),
-            ("Valor inicial", &self.start, &before.start, "START WITH"),
-            ("Siguiente valor", &self.next, &before.next, "RESTART WITH"),
-            ("Caché", &self.cache, &before.cache, "CACHE"),
+            (tr("Incremento"), &self.increment, &before.increment, "INCREMENT BY"),
+            (tr("Valor mínimo"), &self.min, &before.min, "MINVALUE"),
+            (tr("Valor máximo"), &self.max, &before.max, "MAXVALUE"),
+            (tr("Valor inicial"), &self.start, &before.start, "START WITH"),
+            (tr("Siguiente valor"), &self.next, &before.next, "RESTART WITH"),
+            (tr("Caché"), &self.cache, &before.cache, "CACHE"),
         ] {
             if value.trim() != old {
-                let number: i64 = value.trim().parse().with_context(|| format!("{label}: escriba un número entero"))?;
+                let number: i64 = value.trim().parse().with_context(|| fill(tr("{}: escriba un número entero"), &[&label]))?;
                 options += &format!(" {clause} {number}");
             }
         }
@@ -138,7 +139,7 @@ impl SequenceProps {
         }
         let (schema, renamed) = (self.schema.trim(), self.name.trim());
         if schema.is_empty() || renamed.is_empty() {
-            bail!("El esquema y el nombre son obligatorios");
+            bail!(tr("El esquema y el nombre son obligatorios"));
         }
         if schema != before.schema {
             out.push(format!("ALTER SEQUENCE {name} SET SCHEMA {}", sql::ident(schema)));

@@ -1,4 +1,5 @@
 //! Conexión y ejecución de SQL.
+use crate::i18n::{tr};
 use super::{store::Profile, tunnel::{self, Tunnel}};
 use anyhow::{anyhow, bail, Result};
 use futures_util::{future::poll_fn, pin_mut, TryStreamExt};
@@ -50,7 +51,7 @@ async fn connect_one(p: &Profile, password: &str, via: Option<&Tunnel>) -> Resul
         while let Some(Ok(message)) = poll_fn(|cx| connection.poll_message(cx)).await {
             let AsyncMessage::Notice(n) = message else { continue };
             let mut line = format!("{}: {}", n.severity(), n.message());
-            for (label, v) in [("Detalle", n.detail()), ("Sugerencia", n.hint())] {
+            for (label, v) in [(tr("Detalle"), n.detail()), (tr("Sugerencia"), n.hint())] {
                 if let Some(v) = v {
                     line += &format!("\n{label}: {v}");
                 }
@@ -75,7 +76,7 @@ pub fn describe(e: tokio_postgres::Error) -> anyhow::Error {
         };
     };
     let mut m = format!("{}: {}", db.severity(), db.message());
-    for (label, v) in [("Detalle", db.detail()), ("Sugerencia", db.hint()), ("Contexto", db.where_())] {
+    for (label, v) in [(tr("Detalle"), db.detail()), (tr("Sugerencia"), db.hint()), (tr("Contexto"), db.where_())] {
         if let Some(v) = v {
             m += &format!("\n{label}: {v}");
         }
@@ -125,7 +126,7 @@ impl Session {
     /// convertiría el COMMIT en ROLLBACK sin avisar, así que antes se comprueba.
     pub async fn commit(&self) -> anyhow::Result<()> {
         if self.run("SELECT 1", 0).await.is_err() {
-            anyhow::bail!("La transacción tiene un error y no se puede confirmar. Pulse Revertir.");
+            anyhow::bail!(tr("La transacción tiene un error y no se puede confirmar. Pulse Revertir."));
         }
         self.run("COMMIT", 0).await?;
         Ok(())
@@ -143,7 +144,7 @@ impl Session {
             .map_err(describe)?
             .get(0);
         if version < MIN_VERSION {
-            bail!("SQLManager requiere PostgreSQL 10 o posterior");
+            bail!(tr("SQLManager requiere PostgreSQL 10 o posterior"));
         }
         let (editor, notices) = connect_one(&profile, &password, tunnel.as_deref()).await?;
         let analysis = Running::default();

@@ -2,13 +2,13 @@
 
 Gestor de PostgreSQL de escritorio escrito en Rust.
 
-## Descargar la versión 1.0 (rev. 261226)
+## Descargar la versión 1.1 (rev. 261226)
 
 | Sistema | Descarga directa | Instalación |
 |---|---|---|
-| macOS (Apple Silicon) | [SQLManager-1.0-macos-arm64.dmg](https://github.com/atiruz/SQLManager/releases/download/v1.0/SQLManager-1.0-macos-arm64.dmg) | Abrir y arrastrar a Aplicaciones |
-| Windows (64 bits) | [SQLManager-1.0-windows-x64.exe](https://github.com/atiruz/SQLManager/releases/download/v1.0/SQLManager-1.0-windows-x64.exe) | No se instala: se abre directamente |
-| Linux (x86_64) | [SQLManager-1.0-linux-x86_64](https://github.com/atiruz/SQLManager/releases/download/v1.0/SQLManager-1.0-linux-x86_64) | `chmod +x SQLManager-1.0-linux-x86_64` y ejecutar |
+| macOS (Apple Silicon) | [SQLManager-1.1-macos-arm64.dmg](https://github.com/atiruz/SQLManager/releases/download/v1.1/SQLManager-1.1-macos-arm64.dmg) | Abrir y arrastrar a Aplicaciones |
+| Windows (64 bits) | [SQLManager-1.1-windows-x64.exe](https://github.com/atiruz/SQLManager/releases/download/v1.1/SQLManager-1.1-windows-x64.exe) | No se instala: se abre directamente |
+| Linux (x86_64) | [SQLManager-1.1-linux-x86_64](https://github.com/atiruz/SQLManager/releases/download/v1.1/SQLManager-1.1-linux-x86_64) | `chmod +x SQLManager-1.1-linux-x86_64` y ejecutar |
 
 [Todas las versiones](https://github.com/atiruz/SQLManager/releases)
 
@@ -160,7 +160,15 @@ Los datos locales están en `~/Library/Application Support/PgManagerRT/` en macO
 `./instalar.sh` deja la aplicación en `dist/SQLManager-egui.app`. El llavero pregunta
 una vez por cada versión instalada; con `cargo run`, una vez por cada compilación.
 
-## Versiones para distribuir (1.0)
+## Actualizaciones
+
+Al abrir, si hay internet, la aplicación consulta la última versión publicada en este repositorio. Si hay una más nueva, avisa y pregunta antes de descargarla; comprueba la huella SHA-256 que publica GitHub y reemplaza la instalada. También se puede pedir en **Configuración → Buscar actualizaciones…**. Sin internet no muestra nada. La consulta no envía datos del usuario ni de sus bases.
+
+## Idioma
+
+La aplicación está en español e inglés. Al instalarla usa el idioma del sistema; se puede fijar en **Configuración → Idioma**, y el cambio se ve al volver a abrirla. Los textos se escriben en español en el código y su traducción está en `app-core/src/i18n_en.tsv`.
+
+## Versiones para distribuir (1.1)
 
 macOS usa la interfaz SwiftUI (`./build-macos.sh`); Windows y Linux, la de egui.
 `./dist-mac.sh` crea el `.dmg`, `./dist-windows.sh` el paquete de Windows y

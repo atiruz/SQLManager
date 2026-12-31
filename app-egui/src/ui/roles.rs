@@ -1,4 +1,5 @@
 //! Usuarios, grupos y permisos sobre tablas.
+use crate::core::i18n::{fill, tr};
 use super::icons::{self, Glyph};
 use super::{
     editor::Panel,
@@ -95,8 +96,8 @@ impl RoleTab {
     fn title(&self) -> String {
         match &self.form.original {
             Some(o) => o.name.clone(),
-            None if self.form.role.login => "Usuario nuevo".into(),
-            None => "Grupo nuevo".into(),
+            None if self.form.role.login => tr("Usuario nuevo").into(),
+            None => tr("Grupo nuevo").into(),
         }
     }
 }
@@ -133,7 +134,7 @@ impl App {
         match self.editor.find_panel(same) {
             Some(tab) => self.editor.activate(tab),
             None => {
-                let title = format!("Usuarios · {}", self.server_name(&server));
+                let title = fill(tr("Usuarios · {}"), &[&self.server_name(&server)]);
                 self.editor.add_panel(title, Panel::Users(Box::new(Users::new(server))));
             }
         }
@@ -258,7 +259,7 @@ impl App {
         let (mut connect, mut reload, mut menu, mut chosen) = (false, false, None, u.server.clone());
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Servidor");
+                ui.label(tr("Servidor"));
                 egui::ComboBox::from_id_salt("roles-server").width(260.0).selected_text(&current.1).show_ui(ui, |ui| {
                     for (key, name, _) in &servers {
                         ui.selectable_value(&mut chosen, key.clone(), name);
@@ -267,21 +268,21 @@ impl App {
                 let ready = u.conn.is_some() && !u.loading;
                 let found = u.selected.and_then(|oid| u.list.iter().find(|x| x.oid == oid));
                 let found = found.map(|x| (x.oid, x.name.clone()));
-                if icons::enabled(ui, ready, Glyph::Plus, "Usuario").clicked() {
+                if icons::enabled(ui, ready, Glyph::Plus, tr("Usuario")).clicked() {
                     menu = Some(Menu::Add(true));
                 }
-                if icons::enabled(ui, ready, Glyph::Plus, "Grupo").clicked() {
+                if icons::enabled(ui, ready, Glyph::Plus, tr("Grupo")).clicked() {
                     menu = Some(Menu::Add(false));
                 }
-                if icons::enabled(ui, ready && found.is_some(), Glyph::Pencil, "Editar").clicked() {
+                if icons::enabled(ui, ready && found.is_some(), Glyph::Pencil, tr("Editar")).clicked() {
                     menu = found.as_ref().map(|x| Menu::Edit(x.0));
                 }
-                if icons::enabled(ui, ready && found.is_some(), Glyph::Minus, "Eliminar").clicked() {
+                if icons::enabled(ui, ready && found.is_some(), Glyph::Minus, tr("Eliminar")).clicked() {
                     menu = found.map(|x| Menu::Remove(x.1));
                 }
-                ui.checkbox(&mut u.hide_groups, "Ocultar grupos");
-                reload = icons::enabled(ui, ready, Glyph::Refresh, "").on_hover_text("Volver a leer").clicked();
-                ui.add(egui::TextEdit::singleline(&mut u.filter).hint_text("Buscar").desired_width(140.0));
+                ui.checkbox(&mut u.hide_groups, tr("Ocultar grupos"));
+                reload = icons::enabled(ui, ready, Glyph::Refresh, "").on_hover_text(tr("Volver a leer")).clicked();
+                ui.add(egui::TextEdit::singleline(&mut u.filter).hint_text(tr("Buscar")).desired_width(140.0));
                 if u.loading {
                     ui.spinner();
                 }
@@ -293,9 +294,9 @@ impl App {
                 if connecting {
                     ui.spinner();
                 } else {
-                    let hint = "Los usuarios se leen y modifican a través de una base conectada.";
-                    icons::empty_state(ui, Glyph::Users, "Servidor sin conexión", hint);
-                    ui.vertical_centered(|ui| connect = icons::button(ui, Glyph::Play, "Conectar").clicked());
+                    let hint = tr("Los usuarios se leen y modifican a través de una base conectada.");
+                    icons::empty_state(ui, Glyph::Users, tr("Servidor sin conexión"), hint);
+                    ui.vertical_centered(|ui| connect = icons::button(ui, Glyph::Play, tr("Conectar")).clicked());
                 }
                 return;
             }
@@ -307,7 +308,7 @@ impl App {
 
         if chosen != u.server {
             *u = Users::new(chosen.clone());
-            let title = format!("Usuarios · {}", self.server_name(&chosen));
+            let title = fill(tr("Usuarios · {}"), &[&self.server_name(&chosen)]);
             self.editor.set_title(tab, title);
             return;
         }
@@ -340,16 +341,14 @@ impl App {
         if let (Some((from, to)), Some(conn)) = (reassign, conn) {
             let database = self.profile(conn).map_or_else(String::new, |p| p.database.clone());
             let statement = format!("REASSIGN OWNED BY {} TO {}", sql::ident(&from), sql::ident(&to));
-            let mut script = Script::new(conn, "Cambiar propietario de objetos", vec![statement], After::Roles);
-            script.warning = Some(format!(
-                "Todo lo que «{from}» posee en la base «{database}» pasará a «{to}». Las demás bases no cambian."
-            ));
+            let mut script = Script::new(conn, tr("Cambiar propietario de objetos"), vec![statement], After::Roles);
+            script.warning = Some(fill(tr("Todo lo que «{}» posee en la base «{}» pasará a «{}». Las demás bases no cambian."), &[&from, &database, &to]));
             self.review(script);
         }
         if let (Some(name), Some(conn)) = (remove, conn) {
             let statement = format!("DROP ROLE {}", sql::ident(&name));
-            let mut script = Script::new(conn, "Eliminar rol", vec![statement], After::Roles);
-            script.warning = Some(format!("Se eliminará el rol «{name}». No se puede deshacer."));
+            let mut script = Script::new(conn, tr("Eliminar rol"), vec![statement], After::Roles);
+            script.warning = Some(fill(tr("Se eliminará el rol «{}». No se puede deshacer."), &[&name]));
             self.review(script);
         }
         if let (true, Some(id)) = (connect, first) {
@@ -369,13 +368,13 @@ impl App {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
                 let named = !r.form.role.name.trim().is_empty();
-                save = ui.add_enabled(ready && named, egui::Button::new("Revisar y guardar…")).clicked();
-                close = ui.button("Cerrar").clicked();
+                save = ui.add_enabled(ready && named, egui::Button::new(tr("Revisar y guardar…"))).clicked();
+                close = ui.button(tr("Cerrar")).clicked();
                 if r.dirty() {
-                    ui.colored_label(ui.visuals().warn_fg_color, "Cambios sin guardar");
+                    ui.colored_label(ui.visuals().warn_fg_color, tr("Cambios sin guardar"));
                 }
                 if !ready {
-                    ui.weak("La conexión está cerrada: conéctela para guardar.");
+                    ui.weak(tr("La conexión está cerrada: conéctela para guardar."));
                 }
             });
             ui.separator();
@@ -383,40 +382,40 @@ impl App {
                 let form = &mut r.form;
                 let f = &mut form.role;
                 egui::Grid::new(("role-fields", tab)).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
-                    ui.label("Nombre");
+                    ui.label(tr("Nombre"));
                     ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(260.0));
                     ui.end_row();
-                    ui.label("Contraseña nueva");
+                    ui.label(tr("Contraseña nueva"));
                     let field = egui::TextEdit::singleline(&mut form.password).password(true);
-                    ui.add(field.hint_text("vacía: no cambia").desired_width(260.0));
+                    ui.add(field.hint_text(tr("vacía: no cambia")).desired_width(260.0));
                     ui.end_row();
-                    ui.label("Límite de conexiones");
-                    ui.add(egui::DragValue::new(&mut f.connection_limit).range(-1..=10_000)).on_hover_text("-1: sin límite");
+                    ui.label(tr("Límite de conexiones"));
+                    ui.add(egui::DragValue::new(&mut f.connection_limit).range(-1..=10_000)).on_hover_text(tr("-1: sin límite"));
                     ui.end_row();
-                    ui.label("Válido hasta");
-                    let field = egui::TextEdit::singleline(&mut f.valid_until).hint_text("AAAA-MM-DD (vacío: siempre)");
+                    ui.label(tr("Válido hasta"));
+                    let field = egui::TextEdit::singleline(&mut f.valid_until).hint_text(tr("AAAA-MM-DD (vacío: siempre)"));
                     ui.add(field.desired_width(260.0));
                     ui.end_row();
                 });
                 ui.add_space(6.0);
-                ui.checkbox(&mut f.login, "Puede iniciar sesión");
-                ui.checkbox(&mut f.superuser, "Superusuario");
-                ui.checkbox(&mut f.create_db, "Puede crear bases de datos");
-                ui.checkbox(&mut f.create_role, "Puede crear roles");
-                ui.checkbox(&mut f.inherit, "Hereda los permisos de sus grupos");
+                ui.checkbox(&mut f.login, tr("Puede iniciar sesión"));
+                ui.checkbox(&mut f.superuser, tr("Superusuario"));
+                ui.checkbox(&mut f.create_db, tr("Puede crear bases de datos"));
+                ui.checkbox(&mut f.create_role, tr("Puede crear roles"));
+                ui.checkbox(&mut f.inherit, tr("Hereda los permisos de sus grupos"));
                 ui.separator();
                 ui.columns(2, |columns| {
-                    columns[0].strong("Miembro de");
+                    columns[0].strong(tr("Miembro de"));
                     for group in r.groups.iter().filter(|g| **g != f.name) {
                         check(&mut columns[0], &mut f.member_of, group, group);
                     }
-                    columns[1].strong("Acceso a bases del servidor");
+                    columns[1].strong(tr("Acceso a bases del servidor"));
                     for d in &r.databases {
-                        let note = if d.public { "  (abierta a todos)" } else { "" };
+                        let note = if d.public { tr("  (abierta a todos)") } else { "" };
                         check(&mut columns[1], &mut form.access, &d.name, &format!("{}{note}", d.name));
                     }
                 });
-                ui.weak("La casilla concede CONNECT al rol. En las bases abiertas a todos se accede aunque no esté marcada.");
+                ui.weak(tr("La casilla concede CONNECT al rol. En las bases abiertas a todos se accede aunque no esté marcada."));
             });
         });
         if save {
@@ -424,13 +423,13 @@ impl App {
             let old_name = form.original.as_ref().map_or("", |o| o.name.as_str());
             let mut statements = admin::save_role(form.original.as_ref(), &form.role, &form.password);
             statements.extend(admin::database_access(&r.databases, form.role.name.trim(), old_name, &form.access));
-            let mut script = Script::new(conn, "Guardar rol", statements, After::Role(tab));
+            let mut script = Script::new(conn, tr("Guardar rol"), statements, After::Role(tab));
             if form.original.as_ref().is_some_and(|o| o.name != form.role.name.trim()) && form.password.is_empty() {
-                script.warning = Some("Al renombrar, PostgreSQL borra las contraseñas guardadas como MD5.".into());
+                script.warning = Some(tr("Al renombrar, PostgreSQL borra las contraseñas guardadas como MD5.").into());
             } else if form.role.superuser && !form.original.as_ref().is_some_and(|o| o.superuser) {
-                script.warning = Some("Un superusuario tiene control total del servidor.".into());
+                script.warning = Some(tr("Un superusuario tiene control total del servidor.").into());
             } else if !form.password.is_empty() {
-                script.warning = Some("La contraseña se envía al servidor dentro del SQL y podría quedar en su log.".into());
+                script.warning = Some(tr("La contraseña se envía al servidor dentro del SQL y podría quedar en su log.").into());
             }
             self.review(script);
         } else if close {
@@ -446,14 +445,14 @@ impl App {
         }
         let Some(g) = &mut self.grants else { return };
         let (mut open, mut save) = (true, false);
-        let title = format!("Permisos de {}.{}", g.schema, g.table);
+        let title = fill(tr("Permisos de {}.{}"), &[&g.schema, &g.table]);
         egui::Window::new(title).id(egui::Id::new("grants")).open(&mut open).collapsible(false).show(ctx, |ui| {
             if !g.message.is_empty() {
                 ui.colored_label(ui.visuals().error_fg_color, &g.message);
             }
             let previous = g.role.clone();
             ui.horizontal(|ui| {
-                ui.label("Rol");
+                ui.label(tr("Rol"));
                 egui::ComboBox::from_id_salt("grant-role").selected_text(&g.role).width(220.0).show_ui(ui, |ui| {
                     for name in &g.roles {
                         ui.selectable_value(&mut g.role, name.clone(), name);
@@ -473,12 +472,12 @@ impl App {
                     }
                 }
             }
-            ui.weak("Solo permisos concedidos directamente; no los heredados ni los del propietario.");
-            save = ui.button("Revisar y aplicar…").clicked();
+            ui.weak(tr("Solo permisos concedidos directamente; no los heredados ni los del propietario."));
+            save = ui.button(tr("Revisar y aplicar…")).clicked();
         });
         if save {
             let statements = admin::grants(&g.schema, &g.table, &g.role, &g.of(&g.role), &g.wanted);
-            let script = Script::new(conn, "Cambiar permisos", statements, After::Grants);
+            let script = Script::new(conn, tr("Cambiar permisos"), statements, After::Grants);
             self.review(script);
         }
         if !open {
@@ -527,7 +526,7 @@ fn roles_table(ui: &mut egui::Ui, r: &mut Users) -> Option<Menu> {
         let centered = egui::Layout::centered_and_justified(egui::Direction::LeftToRight);
         ui.with_layout(centered, |ui| grid::checkbox(ui, Some(Some(if value { "t" } else { "f" })), false, false));
     };
-    let titles = ["Nombre", "ID", "Inicia sesión", "Superusuario", "Crea bases", "Crea roles", "Hereda", "Conexiones", "Válido hasta", "Miembro de"];
+    let titles = [tr("Nombre"), "ID", tr("Inicia sesión"), tr("Superusuario"), tr("Crea bases"), tr("Crea roles"), tr("Hereda"), tr("Conexiones"), tr("Válido hasta"), tr("Miembro de")];
     let widths = [170.0, 60.0, 90.0, 90.0, 80.0, 80.0, 60.0, 80.0, 100.0, 160.0];
     egui::ScrollArea::horizontal().show(ui, |ui| {
         let mut table = TableBuilder::new(ui).striped(true).sense(egui::Sense::click());
@@ -559,7 +558,7 @@ fn roles_table(ui: &mut egui::Ui, r: &mut Users) -> Option<Menu> {
                         row.col(|ui| yes(ui, value));
                     }
                     row.col(|ui| text(ui, x.connection_limit.to_string()));
-                    let until = if x.valid_until.is_empty() { "Siempre".to_string() } else { x.valid_until.clone() };
+                    let until = if x.valid_until.is_empty() { tr("Siempre").to_string() } else { x.valid_until.clone() };
                     row.col(|ui| text(ui, until));
                     row.col(|ui| text(ui, x.member_of.join(", ")));
                     let response = row.response();
@@ -576,13 +575,13 @@ fn roles_table(ui: &mut egui::Ui, r: &mut Users) -> Option<Menu> {
                                 ui.close_menu();
                             }
                         };
-                        item(ui, "Añadir usuario…", Menu::Add(true));
-                        item(ui, "Añadir grupo…", Menu::Add(false));
+                        item(ui, tr("Añadir usuario…"), Menu::Add(true));
+                        item(ui, tr("Añadir grupo…"), Menu::Add(false));
                         // El nombre se cambia en la misma ficha.
-                        item(ui, "Editar o renombrar…", Menu::Edit(x.oid));
-                        item(ui, "Eliminar…", Menu::Remove(x.name.clone()));
+                        item(ui, tr("Editar o renombrar…"), Menu::Edit(x.oid));
+                        item(ui, tr("Eliminar…"), Menu::Remove(x.name.clone()));
                         ui.separator();
-                        ui.menu_button("Pasar sus objetos a", |ui| {
+                        ui.menu_button(tr("Pasar sus objetos a"), |ui| {
                             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                                 for other in r.list.iter().filter(|o| o.oid != x.oid) {
                                     if ui.button(&other.name).clicked() {
@@ -593,10 +592,10 @@ fn roles_table(ui: &mut egui::Ui, r: &mut Users) -> Option<Menu> {
                             });
                         });
                         ui.separator();
-                        if ui.checkbox(&mut hide_groups, "Ocultar grupos").changed() {
+                        if ui.checkbox(&mut hide_groups, tr("Ocultar grupos")).changed() {
                             ui.close_menu();
                         }
-                        if ui.button("Copiar la lista como CSV").clicked() {
+                        if ui.button(tr("Copiar la lista como CSV")).clicked() {
                             menu = Some(Menu::Export);
                             ui.close_menu();
                         }

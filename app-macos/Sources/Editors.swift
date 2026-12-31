@@ -9,9 +9,9 @@ struct RoutineEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Button { model.compile(window, commit: false) } label: { Label("Comprobar (F9)", systemImage: "checkmark.circle") }
-                Button { confirming = true } label: { Label("Compilar", systemImage: "hammer") }
-                Button("Deshacer cambios") { window.code = window.loaded; window.outcome = nil }
+                Button { model.compile(window, commit: false) } label: { Label(L("Comprobar (F9)"), systemImage: "checkmark.circle") }
+                Button { confirming = true } label: { Label(L("Compilar"), systemImage: "hammer") }
+                Button(L("Deshacer cambios")) { window.code = window.loaded; window.outcome = nil }
                     .disabled(window.code == window.loaded)
                 if window.busy { ProgressView().controlSize(.small) }
             }
@@ -20,7 +20,7 @@ struct RoutineEditor: View {
                       onOpen: { model.describe(window.conn, $0) })
             if let outcome = window.outcome {
                 ScrollView {
-                    Text(outcome.line > 0 ? "Línea \(outcome.line): \(outcome.message)" : outcome.message)
+                    Text(outcome.line > 0 ? L("Línea {}: {}", outcome.line, outcome.message) : outcome.message)
                         .foregroundStyle(outcome.ok ? Color.green : Color.red)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,8 +28,8 @@ struct RoutineEditor: View {
                 .frame(height: 60)
             }
         }
-        .confirmationDialog("¿Compilar y guardar la función en la base de datos?", isPresented: $confirming) {
-            Button("Compilar") { model.compile(window, commit: true) }
+        .confirmationDialog(L("¿Compilar y guardar la función en la base de datos?"), isPresented: $confirming) {
+            Button(L("Compilar")) { model.compile(window, commit: true) }
         }
     }
 }
@@ -45,32 +45,32 @@ struct SequenceForm: View {
 
     var body: some View {
         if window.sequence == nil {
-            Text("Cargando…").foregroundStyle(.secondary)
+            Text(L("Cargando…")).foregroundStyle(.secondary)
         } else {
             ScrollView {
                 Form {
-                    TextField("Esquema", text: field(\.schema))
-                    TextField("Nombre", text: field(\.name))
-                    LabeledContent("Tipo", value: window.sequence?.dataType ?? "")
-                    TextField("Siguiente valor", text: field(\.next))
-                    TextField("Valor inicial", text: field(\.start))
-                    TextField("Incremento", text: field(\.increment))
-                    TextField("Valor mínimo", text: field(\.min))
-                    TextField("Valor máximo", text: field(\.max))
-                    TextField("Caché", text: field(\.cache))
-                    Toggle("Cíclica", isOn: Binding(
+                    TextField(L("Esquema"), text: field(\.schema))
+                    TextField(L("Nombre"), text: field(\.name))
+                    LabeledContent(L("Tipo"), value: window.sequence?.dataType ?? "")
+                    TextField(L("Siguiente valor"), text: field(\.next))
+                    TextField(L("Valor inicial"), text: field(\.start))
+                    TextField(L("Incremento"), text: field(\.increment))
+                    TextField(L("Valor mínimo"), text: field(\.min))
+                    TextField(L("Valor máximo"), text: field(\.max))
+                    TextField(L("Caché"), text: field(\.cache))
+                    Toggle(L("Cíclica"), isOn: Binding(
                         get: { window.sequence?.cycle ?? false }, set: { window.sequence?.cycle = $0 }))
-                    TextField("Propiedad de (esquema.tabla.columna)", text: field(\.owner))
+                    TextField(L("Propiedad de (esquema.tabla.columna)"), text: field(\.owner))
                         .disabled(window.sequence?.identity ?? false)
-                    TextField("Comentario", text: field(\.comment))
-                    Button { model.reviewSequence(window) } label: { Label("Compilar…", systemImage: "hammer") }
+                    TextField(L("Comentario"), text: field(\.comment))
+                    Button { model.reviewSequence(window) } label: { Label(L("Compilar…"), systemImage: "hammer") }
                         .disabled(window.sequence == window.original)
                 }
                 .frame(maxWidth: 560)
             }
-            .confirmationDialog("¿Ejecutar estos cambios?", isPresented: Binding(
+            .confirmationDialog(L("¿Ejecutar estos cambios?"), isPresented: Binding(
                 get: { !window.pending.isEmpty }, set: { if !$0 { window.pending = [] } })) {
-                Button("Ejecutar") { model.applySequence(window) }
+                Button(L("Ejecutar")) { model.applySequence(window) }
             } message: {
                 Text(window.pending.joined(separator: ";\n"))
             }

@@ -1,4 +1,5 @@
 //! Ventana del diagrama de un esquema: dibuja lo que coloca `core::diagram`.
+use crate::core::i18n::{fill, tr};
 use super::editor::Panel;
 use super::icons::{self, Glyph};
 use super::tree::visible_schemas;
@@ -40,7 +41,7 @@ impl App {
         let conn = view.conn;
         (view.schema, view.data) = (schema.clone(), None);
         let database = self.profile(conn).map_or_else(String::new, |p| p.database.clone());
-        self.editor.set_title(tab, format!("Diagrama · {database} · {schema}"));
+        self.editor.set_title(tab, fill(tr("Diagrama · {} · {}"), &[&database, &schema]));
         let Some(session) = self.session(conn) else { return };
         let task = async move { diagram::load(&session.meta, &schema).await.map(|d| (schema, d)) };
         self.spawn_for(conn, task, move |app, result| {
@@ -68,7 +69,7 @@ impl App {
         let (mut chosen, mut open) = (None, None);
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Esquema");
+                ui.label(tr("Esquema"));
                 egui::ComboBox::from_id_salt("diagram-schema").selected_text(&current).show_ui(ui, |ui| {
                     for s in &schemas {
                         if ui.selectable_label(*s == current, s).clicked() {
@@ -76,21 +77,21 @@ impl App {
                         }
                     }
                 });
-                if ui.button("Actualizar").clicked() {
+                if ui.button(tr("Actualizar")).clicked() {
                     chosen = Some(current.clone());
                 }
                 ui.separator();
-                if ui.button("−").on_hover_text("Alejar").clicked() {
+                if ui.button("−").on_hover_text(tr("Alejar")).clicked() {
                     view.zoom = (view.zoom - 0.1).max(0.3);
                 }
-                if ui.button(format!("{:.0} %", view.zoom * 100.0)).on_hover_text("Tamaño real").clicked() {
+                if ui.button(format!("{:.0} %", view.zoom * 100.0)).on_hover_text(tr("Tamaño real")).clicked() {
                     view.zoom = 1.0;
                 }
-                if ui.button("+").on_hover_text("Acercar").clicked() {
+                if ui.button("+").on_hover_text(tr("Acercar")).clicked() {
                     view.zoom = (view.zoom + 0.1).min(2.0);
                 }
                 if let Some(Ok(d)) = &view.data {
-                    ui.weak(format!("{} tablas · {} relaciones · doble clic abre una tabla", d.tables.len(), d.links.len()));
+                    ui.weak(fill(tr("{} tablas · {} relaciones · doble clic abre una tabla"), &[&d.tables.len(), &d.links.len()]));
                 }
             });
             ui.separator();
@@ -102,7 +103,7 @@ impl App {
                     ui.colored_label(ui.visuals().error_fg_color, e);
                 }
                 Some(Ok(d)) if d.tables.is_empty() => {
-                    icons::empty_state(ui, Glyph::Object, "Sin tablas", "Este esquema no tiene tablas.");
+                    icons::empty_state(ui, Glyph::Object, tr("Sin tablas"), tr("Este esquema no tiene tablas."));
                 }
                 Some(Ok(d)) => {
                     egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| open = canvas(ui, d, view.zoom));

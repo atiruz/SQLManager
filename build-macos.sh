@@ -29,8 +29,10 @@ swiftc -O -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx14
 cp app-macos/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp assets/AppIcon.icns "$APP/Contents/Resources/"
-# Con la carpeta es.lproj, macOS muestra en español sus propios menús y diálogos.
-mkdir -p "$APP/Contents/Resources/es.lproj"
-printf 'CFBundleName = "SQLManager";\n' > "$APP/Contents/Resources/es.lproj/InfoPlist.strings"
+# Con estas carpetas, macOS muestra sus propios menús y diálogos en ese idioma.
+for language in es en; do
+  mkdir -p "$APP/Contents/Resources/$language.lproj"
+  printf 'CFBundleName = "SQLManager";\n' > "$APP/Contents/Resources/$language.lproj/InfoPlist.strings"
+done
 codesign --force -s - "$APP"
 echo "Listo: $APP"

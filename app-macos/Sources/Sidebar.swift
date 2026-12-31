@@ -39,25 +39,25 @@ struct Sidebar: View {
                         .help(server.name)
                         .contextMenu {
                             ColorMenu(ids: server.list.map(\.id), wholeServer: true)
-                            Button("Administrar registros…") { model.openManager(server.list.first?.id) }
-                            Button("Contraseñas…") { model.passwords = .init(only: server.list.map(\.id)) }
-                            Button("Usuarios y grupos…") {
+                            Button(L("Administrar registros…")) { model.openManager(server.list.first?.id) }
+                            Button(L("Contraseñas…")) { model.passwords = .init(only: server.list.map(\.id)) }
+                            Button(L("Usuarios y grupos…")) {
                                 if let p = server.list.first { model.openUsers(Model.server(p)) }
                             }
-                            Button("Registrar más bases de este servidor…") {
+                            Button(L("Registrar más bases de este servidor…")) {
                                 if let p = server.list.first { model.wizard = .init(profile: p) }
                             }
                         }
                 }
             }
             if model.profiles.isEmpty {
-                Text("Registre una base de datos con el botón +").foregroundStyle(.secondary)
+                Text(L("Registre una base de datos con el botón +")).foregroundStyle(.secondary)
             }
         }
-        .searchable(text: $model.filter, placement: .sidebar, prompt: "Buscar base u objeto")
-        .confirmationDialog("¿Eliminar el registro «\(removing?.name ?? "")»?", isPresented: Binding(
+        .searchable(text: $model.filter, placement: .sidebar, prompt: L("Buscar base u objeto"))
+        .confirmationDialog(L("¿Eliminar el registro «{}»?", removing?.name ?? ""), isPresented: Binding(
             get: { removing != nil }, set: { if !$0 { removing = nil } })) {
-            Button("Eliminar registro", role: .destructive) {
+            Button(L("Eliminar registro"), role: .destructive) {
                 if let p = removing {
                     model.disconnect(p.id)
                     do { try model.engine.deleteProfile(id: p.id) } catch { model.report(error) }
@@ -130,21 +130,21 @@ struct DatabaseNode: View {
         .onTapGesture { model.marked = profile.id }
         .contextMenu {
             if model.connected.contains(profile.id) {
-                Button("Abrir ventana de consultas") { model.reopenQueries(profile.id) }
-                Menu("Nuevo objeto") { NewObjectItems(model: model, conn: profile.id) }
-                Button("Desconectar") { model.disconnect(profile.id) }
+                Button(L("Abrir ventana de consultas")) { model.reopenQueries(profile.id) }
+                Menu(L("Nuevo objeto")) { NewObjectItems(model: model, conn: profile.id) }
+                Button(L("Desconectar")) { model.disconnect(profile.id) }
             } else {
-                Button("Conectar") { model.connect(profile.id) }
+                Button(L("Conectar")) { model.connect(profile.id) }
             }
-            Button("Usuarios y grupos…") { model.openUsers(Model.server(profile)) }
+            Button(L("Usuarios y grupos…")) { model.openUsers(Model.server(profile)) }
             ColorMenu(ids: [profile.id], wholeServer: false)
-            Button("Crear base de datos…") { model.databaseRequest = .init(profile: profile, dropping: false) }
-            Button("Eliminar base de datos…", role: .destructive) {
+            Button(L("Crear base de datos…")) { model.databaseRequest = .init(profile: profile, dropping: false) }
+            Button(L("Eliminar base de datos…"), role: .destructive) {
                 model.databaseRequest = .init(profile: profile, dropping: true)
             }
-            Button("Editar registro…") { model.editing = .init(profile: profile) }
-            Button("Registrar más bases de este servidor…") { model.wizard = .init(profile: profile) }
-            Button("Eliminar registro…", role: .destructive) { removing = profile }
+            Button(L("Editar registro…")) { model.editing = .init(profile: profile) }
+            Button(L("Registrar más bases de este servidor…")) { model.wizard = .init(profile: profile) }
+            Button(L("Eliminar registro…"), role: .destructive) { removing = profile }
         }
     }
 }
@@ -176,14 +176,14 @@ struct SchemaNode: View {
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { model.describe(conn, object) }
                                 .contextMenu {
-                                    Button("Abrir") { model.describe(conn, object) }
+                                    Button(L("Abrir")) { model.describe(conn, object) }
                                     if object.kind == .table {
-                                        Button("Modificar tabla…") { model.designTable(conn, object) }
-                                        Button("Copiar a otra conexión…") { model.openCopy(conn, object) }
+                                        Button(L("Modificar tabla…")) { model.designTable(conn, object) }
+                                        Button(L("Copiar a otra conexión…")) { model.openCopy(conn, object) }
                                     }
                                     if object.hasRows {
-                                        Button("Cargar datos…") { model.loading = .init(conn: conn, object: object) }
-                                        Button("Permisos…") { model.granting = .init(conn: conn, object: object) }
+                                        Button(L("Cargar datos…")) { model.loading = .init(conn: conn, object: object) }
+                                        Button(L("Permisos…")) { model.granting = .init(conn: conn, object: object) }
                                     }
                                 }
                             }
@@ -195,7 +195,7 @@ struct SchemaNode: View {
                             }
                             .contextMenu {
                                 if style.kind == .table {
-                                    Button("Nueva tabla…") { model.newTable(conn, schema: schema) }
+                                    Button(L("Nueva tabla…")) { model.newTable(conn, schema: schema) }
                                 }
                             }
                         }
@@ -208,8 +208,8 @@ struct SchemaNode: View {
                     Image(systemName: "folder.fill").foregroundStyle(.yellow)
                 }
                 .contextMenu {
-                    Button("Nueva tabla…") { model.newTable(conn, schema: schema) }
-                    Button("Diagrama del esquema") { model.openDiagram(conn, schema: schema) }
+                    Button(L("Nueva tabla…")) { model.newTable(conn, schema: schema) }
+                    Button(L("Diagrama del esquema")) { model.openDiagram(conn, schema: schema) }
                 }
             }
             .onAppear { if model.isOpen(key).wrappedValue { model.loadObjects(conn, schema) } }
@@ -232,11 +232,11 @@ struct ObjectIcon: View {
         if object.kind == .function {
             switch object.flavor {
             case .set:
-                Image(systemName: "square.stack.3d.up.fill").foregroundStyle(.purple).help("Devuelve un conjunto (SETOF / TABLE)")
+                Image(systemName: "square.stack.3d.up.fill").foregroundStyle(.purple).help(L("Devuelve un conjunto (SETOF / TABLE)"))
             case .procedure:
-                Image(systemName: "p.square.fill").foregroundStyle(.teal).help("Procedimiento")
+                Image(systemName: "p.square.fill").foregroundStyle(.teal).help(L("Procedimiento"))
             case .value:
-                Image(systemName: "f.circle.fill").foregroundStyle(.orange).help("Devuelve un valor")
+                Image(systemName: "f.circle.fill").foregroundStyle(.orange).help(L("Devuelve un valor"))
             }
         } else {
             Image(systemName: style.icon).foregroundStyle(style.color)
@@ -251,14 +251,14 @@ struct ObjectStyle {
     let color: Color
 
     static let all: [ObjectStyle] = [
-        .init(kind: .table, title: "Tablas", icon: "tablecells.fill", color: .blue),
-        .init(kind: .view, title: "Vistas", icon: "eye", color: .teal),
-        .init(kind: .materializedView, title: "Vistas materializadas", icon: "eye.fill", color: .teal),
-        .init(kind: .foreignTable, title: "Tablas foráneas", icon: "tablecells.badge.ellipsis", color: .indigo),
-        .init(kind: .sequence, title: "Secuencias", icon: "number.square.fill", color: .green),
-        .init(kind: .function, title: "Funciones", icon: "function", color: .orange),
-        .init(kind: .type, title: "Tipos", icon: "t.square.fill", color: .gray),
-        .init(kind: .index, title: "Índices", icon: "list.number", color: .yellow),
+        .init(kind: .table, title: L("Tablas"), icon: "tablecells.fill", color: .blue),
+        .init(kind: .view, title: L("Vistas"), icon: "eye", color: .teal),
+        .init(kind: .materializedView, title: L("Vistas materializadas"), icon: "eye.fill", color: .teal),
+        .init(kind: .foreignTable, title: L("Tablas foráneas"), icon: "tablecells.badge.ellipsis", color: .indigo),
+        .init(kind: .sequence, title: L("Secuencias"), icon: "number.square.fill", color: .green),
+        .init(kind: .function, title: L("Funciones"), icon: "function", color: .orange),
+        .init(kind: .type, title: L("Tipos"), icon: "t.square.fill", color: .gray),
+        .init(kind: .index, title: L("Índices"), icon: "list.number", color: .yellow),
         .init(kind: .trigger, title: "Triggers", icon: "bolt.fill", color: .red),
     ]
 }

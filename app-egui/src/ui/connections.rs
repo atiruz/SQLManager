@@ -1,4 +1,5 @@
 //! Edición, prueba, apertura y eliminación de conexiones registradas.
+use crate::core::i18n::{fill, tr};
 use super::{forms, App, Link};
 use crate::core::{catalog, db::Session, store::{self, Profile}};
 use eframe::egui;
@@ -68,7 +69,7 @@ impl App {
     fn test_connection(&mut self) {
         let d = &mut self.dialog;
         d.testing = true;
-        d.message = "Probando…".into();
+        d.message = tr("Probando…").into();
         let id = d.id;
         let (profile, secrets) = (d.profile.clone(), d.secrets.clone());
         self.spawn(
@@ -85,7 +86,7 @@ impl App {
                 d.testing = false;
                 match result {
                     Ok((version, databases)) => {
-                        d.message = format!("Conexión correcta: PostgreSQL {version}");
+                        d.message = fill(tr("Conexión correcta: PostgreSQL {}"), &[&version]);
                         d.databases = databases;
                     }
                     Err(e) => d.message = format!("{e:#}"),
@@ -100,7 +101,7 @@ impl App {
         }
         let mut open = true;
         let (mut test, mut save, mut connect, mut delete, mut cancel) = (false, false, false, false, false);
-        egui::Window::new("Registro de la base de datos")
+        egui::Window::new(tr("Registro de la base de datos"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -114,11 +115,11 @@ impl App {
                         ui.vertical(|ui| {
                             ui.set_width(130.0);
                             for (page, name) in [
-                                (Page::Connection, "Conexión"),
-                                (Page::Options, "Opciones"),
+                                (Page::Connection, tr("Conexión")),
+                                (Page::Options, tr("Opciones")),
                                 (Page::Ssl, "SSL"),
-                                (Page::Ssh, "Túnel"),
-                            (Page::Data, "Datos"),
+                                (Page::Ssh, tr("Túnel")),
+                            (Page::Data, tr("Datos")),
                             ] {
                                 ui.selectable_value(&mut d.page, page, name);
                             }
@@ -136,16 +137,16 @@ impl App {
                 }
                 ui.separator();
                 ui.horizontal(|ui| {
-                    test = ui.add_enabled(!d.testing, egui::Button::new("Probar conexión")).clicked();
+                    test = ui.add_enabled(!d.testing, egui::Button::new(tr("Probar conexión"))).clicked();
                     if d.confirm_delete {
-                        delete = ui.button("Confirmar eliminación").clicked();
-                    } else if ui.button("Eliminar").clicked() {
+                        delete = ui.button(tr("Confirmar eliminación")).clicked();
+                    } else if ui.button(tr("Eliminar")).clicked() {
                         d.confirm_delete = true;
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        cancel = ui.button("Cancelar").clicked();
-                        connect = ui.button("Guardar y conectar").clicked();
-                        save = ui.button("Guardar").clicked();
+                        cancel = ui.button(tr("Cancelar")).clicked();
+                        connect = ui.button(tr("Guardar y conectar")).clicked();
+                        save = ui.button(tr("Guardar")).clicked();
                     });
                 });
             });
@@ -157,9 +158,9 @@ impl App {
         if save {
             if let Some(id) = self.save_dialog() {
                 self.status = if self.links.contains_key(&id) {
-                    "Guardado. Los datos de conexión se aplican al reconectar".into()
+                    tr("Guardado. Los datos de conexión se aplican al reconectar").into()
                 } else {
-                    "Conexión guardada".into()
+                    tr("Conexión guardada").into()
                 };
                 self.dialog = Dialog::default();
             }
@@ -172,7 +173,7 @@ impl App {
             }
         }
         if delete && self.unregister(self.dialog.profile.id) {
-            self.status = "Registro eliminado".into();
+            self.status = tr("Registro eliminado").into();
         }
     }
 
@@ -227,12 +228,12 @@ impl App {
         let Some(secrets) = self.report(secrets) else { return };
         self.next_epoch += 1;
         self.links.insert(id, Link { epoch: self.next_epoch, session: None, objects: Default::default(), symbols: Default::default() });
-        self.status = format!("Conectando a {}…", profile.name);
+        self.status = fill(tr("Conectando a {}…"), &[&profile.name]);
         self.tree.reveal_base(id);
         let task = Session::open(profile, secrets.database, secrets.ssh);
         self.spawn_for(id, task, move |app, result| match result {
             Ok(session) => {
-                app.status = format!("Conectado a PostgreSQL {}", session.version_text());
+                app.status = fill(tr("Conectado a PostgreSQL {}"), &[&session.version_text()]);
                 if let Some(link) = app.links.get_mut(&id) {
                     link.session = Some(session);
                 }
@@ -267,22 +268,22 @@ fn page(ui: &mut egui::Ui, d: &mut Dialog, profiles: &[Profile]) {
                     ui.add(egui::TextEdit::singleline(value).desired_width(330.0));
                     ui.end_row();
                 };
-                ui.label("Servidor");
+                ui.label(tr("Servidor"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut p.host).desired_width(230.0));
-                    ui.label("Puerto");
+                    ui.label(tr("Puerto"));
                     ui.add(egui::DragValue::new(&mut p.port).range(1..=65535));
                 });
                 ui.end_row();
-                field(ui, "Usuario", &mut p.user);
-                ui.label("Contraseña");
+                field(ui, tr("Usuario"), &mut p.user);
+                ui.label(tr("Contraseña"));
                 ui.add(egui::TextEdit::singleline(&mut d.secrets.database).password(true).desired_width(330.0));
                 ui.end_row();
-                ui.label("Base de datos");
+                ui.label(tr("Base de datos"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut p.database).desired_width(280.0));
                     ui.add_enabled_ui(!d.databases.is_empty(), |ui| {
-                        ui.menu_button("Lista", |ui| {
+                        ui.menu_button(tr("Lista"), |ui| {
                             for name in &d.databases {
                                 if ui.button(name).clicked() {
                                     p.database = name.clone();
@@ -291,29 +292,29 @@ fn page(ui: &mut egui::Ui, d: &mut Dialog, profiles: &[Profile]) {
                             }
                         })
                         .response
-                        .on_disabled_hover_text("Pruebe la conexión para ver la lista");
+                        .on_disabled_hover_text(tr("Pruebe la conexión para ver la lista"));
                     });
                 });
                 ui.end_row();
-                field(ui, "Alias del servidor", &mut p.host_alias);
+                field(ui, tr("Alias del servidor"), &mut p.host_alias);
                 ui.label("");
-                ui.checkbox(&mut d.remember, "Guardar contraseñas en el llavero");
+                ui.checkbox(&mut d.remember, tr("Guardar contraseñas en el llavero"));
                 ui.end_row();
             });
         }
         Page::Options => {
-            ui.checkbox(&mut p.show_system, "Mostrar objetos del sistema");
+            ui.checkbox(&mut p.show_system, tr("Mostrar objetos del sistema"));
         }
         Page::Ssl => {
             ui.horizontal(|ui| {
-                ui.label("Modo SSL");
+                ui.label(tr("Modo SSL"));
                 forms::ssl_mode(ui, &mut p.ssl_mode);
             });
             ui.weak(match p.ssl_mode.as_str() {
-                "disable" => "Sin cifrado.",
-                "prefer" => "Cifra si el servidor lo admite; no verifica su identidad.",
-                "require" => "Exige cifrado; no verifica la identidad del servidor.",
-                _ => "Exige cifrado y verifica el certificado y el nombre del servidor.",
+                "disable" => tr("Sin cifrado."),
+                "prefer" => tr("Cifra si el servidor lo admite; no verifica su identidad."),
+                "require" => tr("Exige cifrado; no verifica la identidad del servidor."),
+                _ => tr("Exige cifrado y verifica el certificado y el nombre del servidor."),
             });
         }
         Page::Ssh => forms::ssh(ui, p, &mut d.secrets.ssh, profiles),

@@ -1,5 +1,6 @@
 //! Sección «Datos» de la ficha de una tabla o vista: lectura por páginas en la
 //! rejilla, con orden, agrupación y totales.
+use crate::core::i18n::{fill, tr};
 use super::{grid, App};
 use crate::core::{
     catalog::Details,
@@ -78,22 +79,22 @@ impl App {
         let mut data = std::mem::take(&mut view.data);
         let mut reload = data.page == 0;
         ui.horizontal_wrapped(|ui| {
-            let field = egui::TextEdit::singleline(&mut data.filter).hint_text("Condición WHERE").desired_width(260.0);
+            let field = egui::TextEdit::singleline(&mut data.filter).hint_text(tr("Condición WHERE")).desired_width(260.0);
             let enter = ui.add(field).lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if enter || ui.add_enabled(!data.loading, egui::Button::new("Cargar")).clicked() {
+            if enter || ui.add_enabled(!data.loading, egui::Button::new(tr("Cargar"))).clicked() {
                 data.offset = 0;
                 reload = true;
             }
-            if ui.add_enabled(data.offset > 0, egui::Button::new("< Anteriores")).clicked() {
+            if ui.add_enabled(data.offset > 0, egui::Button::new(tr("< Anteriores"))).clicked() {
                 data.offset = data.offset.saturating_sub(data.page.into());
                 reload = true;
             }
             let loaded = data.results.first().map_or(0, |r| r.rows.len());
-            if ui.add_enabled(loaded > 0 && loaded == data.page as usize, egui::Button::new("Siguientes >")).clicked() {
+            if ui.add_enabled(loaded > 0 && loaded == data.page as usize, egui::Button::new(tr("Siguientes >"))).clicked() {
                 data.offset += u64::from(data.page);
                 reload = true;
             }
-            ui.weak(format!("desde la fila {} · páginas de {}", data.offset + 1, data.page));
+            ui.weak(fill(tr("desde la fila {} · páginas de {}"), &[&(data.offset + 1), &data.page]));
             if data.loading {
                 ui.spinner();
             }

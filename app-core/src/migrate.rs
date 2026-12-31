@@ -1,4 +1,5 @@
 //! Ejecutar un archivo de script y copiar una tabla entre conexiones.
+use crate::i18n::{fill, tr};
 use super::{compare, db, db::describe, db::Session, sql};
 use anyhow::{bail, Result};
 use futures_util::{pin_mut, SinkExt, TryStreamExt};
@@ -16,10 +17,10 @@ pub fn script_statements(text: &str) -> Result<Vec<String>> {
             .map(|t| t.1.to_lowercase())
             .collect();
         if words.first().is_some_and(|w| w == "\\") {
-            bail!("El archivo tiene órdenes de psql (empiezan con \\). Ejecútelo con psql.");
+            bail!(tr("El archivo tiene órdenes de psql (empiezan con \\). Ejecútelo con psql."));
         }
         if words.first().is_some_and(|w| w == "copy") && words.iter().any(|w| w == "stdin") {
-            bail!("El archivo usa COPY … FROM stdin. Ejecútelo con psql o genere el volcado con INSERT.");
+            bail!(tr("El archivo usa COPY … FROM stdin. Ejecútelo con psql o genere el volcado con INSERT."));
         }
     }
     Ok(out)
@@ -45,14 +46,14 @@ pub async fn run_statements(c: &Client, list: &[String], atomic: bool, stop_on_e
     }
     for (i, statement) in list.iter().enumerate() {
         if progress.stop.load(Ordering::Relaxed) {
-            report.errors.push("Detenido por el usuario".into());
+            report.errors.push(tr("Detenido por el usuario").into());
             break;
         }
         match db::run(c, statement, 0).await {
             Ok(_) => report.done += 1,
             Err(e) => {
                 if report.errors.len() < 100 {
-                    report.errors.push(format!("Sentencia {}: {e:#}", i + 1));
+                    report.errors.push(fill(tr("Sentencia {}: {}"), &[&(i + 1), &format!("{:#}", e)]));
                 }
                 if atomic || stop_on_error {
                     break;
@@ -81,14 +82,14 @@ pub async fn copy_table(source: &Session, target: &Session, schema: &str, name: 
         .await
         .map_err(describe)?
         .get::<_, String>(0);
-    let Some(table) = snapshot.tables.get(&key) else { bail!("Solo se pueden copiar tablas") };
+    let Some(table) = snapshot.tables.get(&key) else { bail!(tr("Solo se pueden copiar tablas")) };
     let exists: bool = to
         .query_one("SELECT pg_catalog.to_regclass($1) IS NOT NULL", &[&full])
         .await
         .map_err(describe)?
         .get(0);
     if exists && !append {
-        bail!("La tabla ya existe en el destino. Marque «Añadir filas si ya existe» para agregar los datos.");
+        bail!(tr("La tabla ya existe en el destino. Marque «Añadir filas si ya existe» para agregar los datos."));
     }
     db::run(&to, "BEGIN", 0).await?;
     let mut skipped = 0;
@@ -152,9 +153,9 @@ pub async fn copy_table(source: &Session, target: &Session, schema: &str, name: 
         }
     }
     db::run(&to, "COMMIT", 0).await?;
-    let mut message = format!("Copiadas {rows} filas a {full}");
+    let mut message = fill(tr("Copiadas {} filas a {}"), &[&rows, &full]);
     if skipped > 0 {
-        message += &format!(". No se copiaron {skipped} claves foráneas");
+        message += &fill(tr(". No se copiaron {} claves foráneas"), &[&skipped]);
     }
     Ok(message)
 }

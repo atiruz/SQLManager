@@ -1,10 +1,11 @@
 //! Qué hay detrás de un resultado: el tipo de cada columna y, si todas salen de
 //! una tabla con clave primaria, lo necesario para editar sus filas.
+use crate::i18n::{tr};
 use super::{
     catalog::Column as Field,
     db::{self, Session},
     edit::{self, Changes, Row},
-    sql::{self, Kind as TokenKind},
+    sql,
 };
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeMap;
@@ -47,22 +48,10 @@ fn kind_of(t: &Type) -> Kind {
     }
 }
 
-/// Veces que la tabla se nombra como origen (no como calificador de columna).
-/// En una unión de la tabla consigo misma no se sabría qué fila se edita.
+/// Veces que la tabla se nombra como origen. En una unión de la tabla consigo
+/// misma no se sabría qué fila se edita.
 fn mentions(statement: &str, table: &str) -> usize {
-    let tokens: Vec<_> = sql::tokens(statement)
-        .into_iter()
-        .filter(|t| !matches!(t.0, TokenKind::Space | TokenKind::Comment))
-        .collect();
-    let same = |text: &str| match text.strip_prefix('"').and_then(|t| t.strip_suffix('"')) {
-        Some(quoted) => quoted.replace("\"\"", "\"") == table,
-        None => text.to_lowercase() == table,
-    };
-    tokens
-        .iter()
-        .enumerate()
-        .filter(|(i, t)| same(t.1) && tokens.get(i + 1).is_none_or(|next| next.1 != "."))
-        .count()
+    sql::sources(statement).iter().filter(|s| s.name == table).count()
 }
 
 /// Ejecuta `f` sin estropear una transacción abierta si falla.
@@ -92,9 +81,9 @@ pub async fn describe(session: &Session, statement: &str) -> Result<Meta> {
     tables.dedup();
     let [oid] = tables[..] else {
         meta.read_only = if tables.is_empty() {
-            "las columnas no salen directamente de una tabla".into()
+            tr("las columnas no salen directamente de una tabla").into()
         } else {
-            "el resultado mezcla columnas de varias tablas".into()
+            tr("el resultado mezcla columnas de varias tablas").into()
         };
         return Ok(meta);
     };
@@ -109,7 +98,7 @@ pub async fn describe(session: &Session, statement: &str) -> Result<Meta> {
               WHERE c.oid = $1";
     let rows = session.meta.query(q, &[&oid]).await.map_err(db::describe)?;
     let Some(first) = rows.first() else {
-        meta.read_only = "la tabla no es visible fuera de esta transacción".into();
+        meta.read_only = tr("la tabla no es visible fuera de esta transacción").into();
         return Ok(meta);
     };
     let (schema, table, relkind): (String, String, String) = (first.get(0), first.get(1), first.get(2));
@@ -117,13 +106,13 @@ pub async fn describe(session: &Session, statement: &str) -> Result<Meta> {
     let keys: Vec<i16> = attributes.iter().filter(|a| a.1.get::<_, bool>(8)).map(|a| *a.0).collect();
     let numbers: Vec<Option<i16>> = columns.iter().map(|c| c.table_oid().and_then(|_| c.column_id())).collect();
     let problem = if !matches!(relkind.as_str(), "r" | "p" | "f") {
-        "es una vista"
+        tr("es una vista")
     } else if keys.is_empty() {
-        "la tabla no tiene clave primaria"
+        tr("la tabla no tiene clave primaria")
     } else if !keys.iter().all(|k| numbers.contains(&Some(*k))) {
-        "falta la clave primaria en el resultado"
+        tr("falta la clave primaria en el resultado")
     } else if mentions(statement, &table) > 1 {
-        "la tabla aparece más de una vez en la consulta"
+        tr("la tabla aparece más de una vez en la consulta")
     } else {
         ""
     };
@@ -172,9 +161,9 @@ pub fn statement(source: &Source, rows: &[Row], edit: &Edit) -> Result<String> {
     let mut changes = Changes::default();
     let one = |row: &Row, changes: &Changes| -> Result<String> {
         let found = edit::statements(&source.schema, &source.table, &source.fields, std::slice::from_ref(row), changes)?;
-        found.into_iter().next().context("No hay cambios")
+        found.into_iter().next().context(tr("No hay cambios"))
     };
-    let row = |i: usize| rows.get(i).context("La fila ya no está en el resultado");
+    let row = |i: usize| rows.get(i).context(tr("La fila ya no está en el resultado"));
     let text = match edit {
         Edit::Update(i, values) => {
             changes.updates.extend(values.iter().map(|(&c, v)| ((0, c), v.clone())));
@@ -213,7 +202,7 @@ pub async fn apply(session: &Session, sql: &str) -> Result<Option<Row>> {
     guarded(session, async {
         let mut sets = session.run(sql, 2).await?;
         let Some(set) = sets.pop().filter(|s| s.count == 1) else {
-            bail!("La fila cambió o ya no existe desde que se leyó; no se guardó nada. Vuelva a ejecutar la consulta.");
+            bail!(tr("La fila cambió o ya no existe desde que se leyó; no se guardó nada. Vuelva a ejecutar la consulta."));
         };
         Ok(set.rows.into_iter().next())
     })
@@ -236,5 +225,19 @@ mod tests {
     fn detects_self_joins() {
         assert_eq!(mentions("select doc.id from public.doc where doc.a = 1", "doc"), 1);
         assert_eq!(mentions("select a.id, b.x from doc a join \"doc\" b on 1=1", "doc"), 2);
+    }
+}
+
+#[cfg(test)]
+mod mention_tests {
+    use super::mentions;
+
+    #[test]
+    fn a_column_named_like_its_table_is_not_a_second_mention() {
+        assert_eq!(mentions("SELECT * FROM rut WHERE rut = '77291493-8'", "rut"), 1);
+        assert_eq!(mentions("select idrut, rut from public.rut r where r.rut like '7%' order by rut", "rut"), 1);
+        assert_eq!(mentions("select extract(year from rut) from rut", "rut"), 1);
+        assert_eq!(mentions("select * from rut a, rut b", "rut"), 2);
+        assert_eq!(mentions("select * from rut a join public.rut b on true", "rut"), 2);
     }
 }
