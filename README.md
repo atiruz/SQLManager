@@ -4,7 +4,7 @@
 
 Desktop PostgreSQL manager written in Rust.
 
-## Download version 1.1 (rev. 261226)
+## Download version 1.1 (rev. 261231)
 
 | System | Direct download | Installation |
 |---|---|---|

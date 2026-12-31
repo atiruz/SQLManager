@@ -8,8 +8,8 @@ pub mod update;
 pub mod xml;
 mod xsd;
 
-/// Revisión de la versión publicada, con la fecha en formato AAMMDD.
-pub const REVISION: &str = "261226";
+/// Revisión: la fecha de compilación en formato AAMMDD (ver `build.rs`).
+pub const REVISION: &str = env!("SQLMANAGER_REV");
 pub mod analyze;
 pub mod catalog;
 pub mod db;

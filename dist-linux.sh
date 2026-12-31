@@ -9,7 +9,7 @@ OUT="dist/linux/$NAME"
 rm -rf "$OUT" "dist/linux/$NAME.tar.gz"
 mkdir -p "$OUT"
 # Los volúmenes guardan lo descargado y compilado para la próxima vez.
-docker run --rm --platform linux/amd64 \
+docker run --rm --platform linux/amd64 -e SQLMANAGER_REV="$(date +%y%m%d)" \
     -v "$PWD:/src:ro" -v "$PWD/$OUT:/out" \
     -v sqlmanager-cargo:/usr/local/cargo/registry -v sqlmanager-target:/target \
     rust:1.93-bookworm sh -ec '

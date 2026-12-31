@@ -4,7 +4,7 @@
 
 Gestor de PostgreSQL de escritorio escrito en Rust.
 
-## Descargar la versión 1.1 (rev. 261226)
+## Descargar la versión 1.1 (rev. 261231)
 
 | Sistema | Descarga directa | Instalación |
 |---|---|---|
