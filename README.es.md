@@ -30,7 +30,7 @@ Gestor de PostgreSQL de escritorio escrito en Rust.
 |---|---|
 | ![Campos de una tabla](img/03-table.jpg) | ![Diagrama de la base](img/04-diagram.jpg) |
 
-Tomadas en macOS con datos de ejemplo (interfaz en inglés). Para añadir otras, guárdelas en [img/](img/) y enlácelas aquí.
+Tomadas en macOS con datos de ejemplo (interfaz en inglés).
 
 ## Compilar
 

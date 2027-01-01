@@ -30,7 +30,7 @@ Desktop PostgreSQL manager written in Rust.
 |---|---|
 | ![Table columns](img/03-table.jpg) | ![Database diagram](img/04-diagram.jpg) |
 
-Taken on macOS with sample data. To add more, save them in [img/](img/) and link them here.
+Taken on macOS with sample data.
 
 ## Build
 
