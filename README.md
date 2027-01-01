@@ -49,7 +49,7 @@ The project is a Cargo workspace: the logic lives in `app-core` and there are th
 | `app-desktop` | Iced experiment, not distributed | `cargo run -p app-desktop` |
 
 `app-macos` (SwiftUI) follows the layout of the egui interface; the details are in
-[FUNCIONES.md](FUNCIONES.md) (in Spanish). `app-desktop` (Iced) covers daily use, without that layout.
+[FEATURES.md](FEATURES.md). `app-desktop` (Iced) covers daily use, without that layout.
 
 ## Features
 

@@ -1,5 +1,7 @@
 # Funciones por plataforma
 
+[English](FEATURES.md) · **Español**
+
 macOS (SwiftUI), Windows y Linux (egui).
 
 ## Distribución y ventanas
