@@ -20,6 +20,18 @@ Gestor de PostgreSQL de escritorio escrito en Rust.
   OpenSSL 3, libdbus y GNOME Keyring o KWallet.
 - Los respaldos usan `pg_dump` y `pg_restore`; los túneles SSH, `ssh`.
 
+## Capturas
+
+| Pantalla de inicio | Resultados de una consulta |
+|---|---|
+| ![Pantalla de inicio](img/01-welcome.jpg) | ![Resultados de una consulta](img/02-query-results.jpg) |
+
+| Campos de una tabla | Diagrama de la base |
+|---|---|
+| ![Campos de una tabla](img/03-table.jpg) | ![Diagrama de la base](img/04-diagram.jpg) |
+
+Tomadas en macOS con datos de ejemplo (interfaz en inglés). Para añadir otras, guárdelas en [img/](img/) y enlácelas aquí.
+
 ## Compilar
 
 ```bash

@@ -20,6 +20,18 @@ Desktop PostgreSQL manager written in Rust.
   OpenSSL 3, libdbus and GNOME Keyring or KWallet.
 - Backups use `pg_dump` and `pg_restore`; SSH tunnels use `ssh`.
 
+## Screenshots
+
+| Welcome screen | Query results |
+|---|---|
+| ![Welcome screen](img/01-welcome.jpg) | ![Query results](img/02-query-results.jpg) |
+
+| Table columns | Database diagram |
+|---|---|
+| ![Table columns](img/03-table.jpg) | ![Database diagram](img/04-diagram.jpg) |
+
+Taken on macOS with sample data. To add more, save them in [img/](img/) and link them here.
+
 ## Build
 
 ```bash
