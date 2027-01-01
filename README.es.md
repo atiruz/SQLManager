@@ -24,13 +24,13 @@ Gestor de PostgreSQL de escritorio escrito en Rust.
 
 | Pantalla de inicio | Resultados de una consulta |
 |---|---|
-| ![Pantalla de inicio](img/01-welcome.jpg) | ![Resultados de una consulta](img/02-query-results.jpg) |
+| ![Pantalla de inicio](img/es/01-welcome.jpg) | ![Resultados de una consulta](img/es/02-query-results.jpg) |
 
 | Campos de una tabla | Diagrama de la base |
 |---|---|
-| ![Campos de una tabla](img/03-table.jpg) | ![Diagrama de la base](img/04-diagram.jpg) |
+| ![Campos de una tabla](img/es/03-table.jpg) | ![Diagrama de la base](img/es/04-diagram.jpg) |
 
-Tomadas en macOS con datos de ejemplo (interfaz en inglés).
+Tomadas en macOS con datos de ejemplo.
 
 ## Compilar
 
